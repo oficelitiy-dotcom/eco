@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(rm -rf *)",
+      "Bash(rm -r /*)",
+      "Bash(find * -delete)",
+      "Bash(find * -exec rm *)",
+      "Bash(* | curl *)",
+      "Bash(export *curl*)",
+      "Bash(curl *$*)",
+      "Bash(wget *$*)",
+      "Bash(wget *${*)*)",
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Read(**/secrets*)",
+      "Read(**/credentials*)",
+      "Read(**/*password*)",
+      "Read(**/*apikey*)",
+      "Read(**/*api_key*)",
+      "Read(**/*secret_key*)"
+    ]
+  }
+}
