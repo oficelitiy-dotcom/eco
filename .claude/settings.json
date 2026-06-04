@@ -9,7 +9,6 @@
       "Bash(export *curl*)",
       "Bash(curl *$*)",
       "Bash(wget *$*)",
-      "Bash(wget *${*)*)",
       "Read(**/.env)",
       "Read(**/.env.*)",
       "Read(**/secrets*)",
