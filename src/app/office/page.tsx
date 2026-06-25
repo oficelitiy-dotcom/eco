@@ -1,8 +1,10 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { FRACTIONS, PricingRow, Shipment } from '@/lib/office-config'
+import { BUYERS, findBuyer, formatPaymentTerm } from '@/lib/buyers-config'
+import { SUPPLIERS, formatPayment, formatPhone } from '@/lib/suppliers-config'
 
 function load<T>(key: string, def: T): T {
   try { return JSON.parse(localStorage.getItem(key) || 'null') ?? def } catch { return def }
@@ -74,47 +76,128 @@ function importPricingCSV(text: string): PricingRow[] {
 
 const LS_PRICING   = 'office-pricing'
 const LS_SHIPMENTS = 'office-shipments'
+const LS_OFFSETS   = 'office-offsets'
 
-const DEFAULT_PRICING_TSV = `ББФ\tтюк картон\t11,6\t10,67\t\t0,12\t3,50%\t0,40
-ББФ\tкартон\t10,60\t9,71\t\t0,12\t3,50%\t0,40
-Промсталь\tтюк картон\t10,90\t10,17\t\t0,10\t3,00%\t0,40
-Промсталь\tкартон\t0,00\t-0,50\t\t0,10\t3,00%\t0,40
-ОБК\tтюк картон\t13,50\t12,63\t\t0,00\t3,50%\t0,40
-ОБК\tкартон\t0,00\t-0,40\t\t0,00\t3,50%\t0,40
-ТД Бумкард\tархив\t19,00\t17,94\t\t0,00\t3,50%\t0,40
-РРКЦ\tархив\t20,00\t18,90\t\t0,00\t3,50%\t0,40
-Кастор-К\tархив\t18,50\t17,45\t\t0,00\t3,50%\t0,40
-Кастор-К\tкнига\t13,00\t12,15\t\t0,00\t3,50%\t0,40
-Экотрейдресурс\tкнига\t14,50\t13,59\t\t0,00\t3,50%\t0,40
-Софтекс\tкнига\t13,50\t12,63\t\t0,00\t3,50%\t0,40
-Техинвест\tСтрейч\t30,00\t23,33\t22,00%\t0,00\t3,50%\t0,40
-Техинвест\tПвд\t42,00\t32,82\t22,00%\t0,00\t3,50%\t0,40
-Техинвест\tПвд цвет\t24,00\t18,58\t22,00%\t0,00\t3,50%\t0,40
-Техинвест\tСтрейч цвет\t24,00\t18,58\t22,00%\t0,00\t3,50%\t0,40
-ИП Фиалкаускас\tСтрейч\t32,00\t24,91\t22,00%\t0,00\t3,50%\t0,40
-ИП Фиалкаускас\tПвд\t35,00\t27,28\t22,00%\t0,00\t3,50%\t0,40
-ИП Фиалкаускас\tПвд цвет\t27,00\t20,96\t22,00%\t0,00\t3,50%\t0,40
-ИП Фиалкаускас\tСтрейч цвет\t27,00\t20,96\t22,00%\t0,00\t3,50%\t0,40
-Россош Экопласт\tСтрейч\t29,00\t22,54\t22,00%\t0,00\t3,50%\t0,40
-Россош Экопласт\tПвд\t42,00\t32,82\t22,00%\t0,00\t3,50%\t0,40
-Россош Экопласт\tбиг бег 2\t33,00\t25,70\t22,00%\t0,00\t3,50%\t0,40
-Минеральные воды\tСтрейч\t33,00\t25,70\t22,00%\t0,00\t3,50%\t0,40
-Минеральные воды\tПвд\t38,00\t29,66\t22,00%\t0,00\t3,50%\t0,40
-Минеральные воды\tПвд цвет\t20,00\t15,42\t22,00%\t0,00\t3,50%\t0,40
-Минеральные воды\tСтрейч цвет\t20,00\t15,42\t22,00%\t0,00\t3,50%\t0,40
-Рустара\tбиг бег 2\t38,00\t29,66\t22,00%\t0,00\t3,50%\t0,40
-Рустара\tбиг бег 4\t28,00\t21,75\t22,00%\t0,00\t3,50%\t0,40
-ИП Зарубин\tбиг бег 2\t30,00\t28,55\t0,00%\t0,00\t3,50%\t0,40
-Федор Мценск\tбиг бег 4\t12,00\t11,60\t0,00%\t0,00\t0,00%\t0,40
-Технопласт\tпп ящик\t12,00\t9,09\t22,00%\t0,00\t3,50%\t0,40
-Идеалпласт\tпп ящик\t13,00\t9,88\t22,00%\t0,00\t3,50%\t0,40
-ДПЛ-Полимер\tканистра\t35,00\t27,28\t22,00%\t0,00\t3,50%\t0,40
-ДПЛ-Полимер\tканистра хим\t32,00\t24,91\t22,00%\t0,00\t3,50%\t0,40
-ЭкоЛайнВторпласт\tканистра\t35,00\t27,28\t22,00%\t0,00\t3,50%\t0,40
-Полимерлист\tПНД труба\t58,00\t45,48\t22,00%\t\t3,50%\t0,40
-Создатель\tпп ящик\t25,00\t19,37\t22,00%\t\t3,50%\t0,40`
+// Взаимозачёт — закрытие долга покупателя без денег через банк (отдельный вид)
+interface Offset { id: string; buyer: string; date: string; amount: number; note: string }
+// Снимок долгов из ежедневного Excel-отчёта (public/daily-report.json)
+interface DailyReport {
+  date: string; dateRu: string; svodkaLabel: string
+  active: { buyer: string; debt: number }[]
+  doubtful: { buyer: string; debt: number }[]
+  logistics: { name: string; debt: number }[]
+  advances: { unit: string; amount: number }[]
+  shipToday: { buyer: string; amount: number }[]
+  payToday: { buyer: string; amount: number }[]
+  totals: { active: number; doubtful: number; logistics: number; advances: number; receivables: number; grand: number }
+}
+// Бампается при добавлении новых строк в DEFAULT_PRICING_TSV — чтобы они
+// один раз подмёрджились в localStorage, не затирая ручные правки.
+const PRICING_VERSION = '2'
+// Бампается при добавлении новых отгрузок в DEFAULT_SHIPMENTS — чтобы они
+// один раз подмёрджились в localStorage (по дате+покупатель+сырьё+машина), не затирая ручные правки.
+const SHIPMENTS_VERSION = '11'
+
+const DEFAULT_PRICING_TSV = `ББФ	тюк картон	11,6	10,67		0,12	3,50%	0,40
+ББФ	картон	10,60	9,71		0,12	3,50%	0,40
+Промсталь	тюк картон	10,90	10,17		0,10	3,00%	0,40
+Промсталь	картон	0,00	-0,50		0,10	3,00%	0,40
+ОБК	тюк картон	13,50	12,63		0,00	3,50%	0,40
+ОБК	картон	0,00	-0,40		0,00	3,50%	0,40
+ТД Бумкард	архив	19,00	17,94		0,00	3,50%	0,40
+РРКЦ	архив	20,00	18,90		0,00	3,50%	0,40
+Кастор-К	архив	18,50	17,45		0,00	3,50%	0,40
+Кастор-К	книга	13,00	12,15		0,00	3,50%	0,40
+Экотрейдресурс	книга	14,50	13,59		0,00	3,50%	0,40
+Софтекс	книга	13,50	12,63		0,00	3,50%	0,40
+Техинвест	Стрейч	30,00	23,33	22,00%	0,00	3,50%	0,40
+Техинвест	Пвд	42,00	32,82	22,00%	0,00	3,50%	0,40
+Техинвест	Пвд цвет	24,00	18,58	22,00%	0,00	3,50%	0,40
+Техинвест	Стрейч цвет	24,00	18,58	22,00%	0,00	3,50%	0,40
+ИП Фиалкаускас	Стрейч	32,00	24,91	22,00%	0,00	3,50%	0,40
+ИП Фиалкаускас	Пвд	35,00	27,28	22,00%	0,00	3,50%	0,40
+ИП Фиалкаускас	Пвд цвет	27,00	20,96	22,00%	0,00	3,50%	0,40
+ИП Фиалкаускас	Стрейч цвет	27,00	20,96	22,00%	0,00	3,50%	0,40
+Россош Экопласт	Стрейч	29,00	22,54	22,00%	0,00	3,50%	0,40
+Россош Экопласт	Пвд	42,00	32,82	22,00%	0,00	3,50%	0,40
+Россош Экопласт	биг бег 2	33,00	25,70	22,00%	0,00	3,50%	0,40
+Минеральные воды	Стрейч	33,00	25,70	22,00%	0,00	3,50%	0,40
+Минеральные воды	Пвд	38,00	29,66	22,00%	0,00	3,50%	0,40
+Минеральные воды	Пвд цвет	20,00	15,42	22,00%	0,00	3,50%	0,40
+Минеральные воды	Стрейч цвет	20,00	15,42	22,00%	0,00	3,50%	0,40
+Рустара	биг бег 2	38,00	29,66	22,00%	0,00	3,50%	0,40
+Рустара	биг бег 4	28,00	21,75	22,00%	0,00	3,50%	0,40
+ИП Зарубин	биг бег 2	30,00	28,55	0,00%	0,00	3,50%	0,40
+Федор Мценск	биг бег 4	12,00	11,60	0,00%	0,00	0,00%	0,40
+Технопласт	пп ящик	12,00	9,09	22,00%	0,00	3,50%	0,40
+Идеалпласт	пп ящик	13,00	9,88	22,00%	0,00	3,50%	0,40
+ДПЛ-Полимер	канистра	35,00	27,28	22,00%	0,00	3,50%	0,40
+ДПЛ-Полимер	канистра хим	32,00	24,91	22,00%	0,00	3,50%	0,40
+ЭкоЛайнВторпласт	канистра	35,00	27,28	22,00%	0,00	3,50%	0,40
+Полимерлист	ПНД труба	58,00	45,48	22,00%		3,50%	0,40
+Создатель	пп ящик	25,00	19,37	22,00%		3,50%	0,40
+Л-Пак	тюк картон	12,00	11,18		0,00	3,50%	0,40
+ББФ	тюк картон	12,10	11,28		0,00	3,50%	0,40
+ББФ	картон	11,10	10,31		0,00	3,50%	0,40
+Промсталь	тюк картон	11,50	10,70		0,00	3,50%	0,40
+ОБК	тюк картон	12,00	11,18		0,00	3,50%	0,40
+Л-Пак	картон	11,20	10,41		0,00	3,50%	0,40
+Полотняный завод	картон	11,00	10,21		0,00	3,50%	0,40
+ТД Бумкард	архив	19,00	17,94		0,00	3,50%	0,40
+РРКЦ	архив	20,00	18,90		0,00	3,50%	0,40
+Кастор-К	книга	13,00	12,14		0,00	3,50%	0,40
+Экотрейдресурс	книга	14,50	13,59		0,00	3,50%	0,40
+Софтекс	книга	14,50	13,59		0,00	3,50%	0,40
+Техинвест	Стрейч	35,00	27,28	22,00%	0,00	3,50%	0,40
+Техинвест	Пвд	45,00	35,19	22,00%	0,00	3,50%	0,40
+Техинвест	Пвд цвет	24,00	18,58	22,00%	0,00	3,50%	0,40
+Техинвест	Стрейч цвет	24,00	18,58	22,00%	0,00	3,50%	0,40
+ИП Фиалкаускас	Стрейч	35,00	27,28	22,00%	0,00	3,50%	0,40
+ИП Фиалкаускас	Пвд	35,00	27,28	22,00%	0,00	3,50%	0,40
+ИП Фиалкаускас	Пвд цвет	27,00	20,96	22,00%	0,00	3,50%	0,40
+ИП Фиалкаускас	Стрейч цвет	27,00	20,96	22,00%	0,00	3,50%	0,40
+Россош Экопласт	Стрейч	34,00	26,49	22,00%	0,00	3,50%	0,40
+Россош Экопласт	Пвд	42,00	32,82	22,00%	0,00	3,50%	0,40
+Россош Экопласт	биг бег 2	33,00	25,70	22,00%	0,00	3,50%	0,40
+Минеральные воды	Стрейч	33,00	25,70	22,00%	0,00	3,50%	0,40
+Минеральные воды	Пвд	37,00	28,87	22,00%	0,00	3,50%	0,40
+Минеральные воды	Пвд цвет	20,00	15,42	22,00%	0,00	3,50%	0,40
+Минеральные воды	Стрейч цвет	20,00	15,42	22,00%	0,00	3,50%	0,40
+Рустара	биг бег 2	43,00	33,61	22,00%	0,00	3,50%	0,40
+Рустара	биг бег 4	33,00	25,70	22,00%	0,00	3,50%	0,40
+ИП Зарубин	биг бег 2	30,00	28,55	0,00%	0,00	3,50%	0,40
+Федор Мценск	биг бег 4	12,00	11,18	0,00%	0,00	3,50%	0,40
+Технопласт	пп ящик	12,00	9,09	22,00%	0,00	3,50%	0,40
+Идеалпласт	пп ящик	13,00	9,88	22,00%	0,00	3,50%	0,40
+ДПЛ-Полимер	канистра	37,00	28,87	22,00%	0,00	3,50%	0,40
+ДПЛ-Полимер	канистра хим	34,00	26,49	22,00%	0,00	3,50%	0,40
+ЭкоЛайнВторпласт	канистра хим	35,00	27,28	22,00%	0,00	3,50%	0,40
+ЭкоЛайнВторпласт	канистра	38,00	29,66	22,00%	0,00	3,50%	0,40
+Полимерлист	ПНД труба	58,00	45,48	22,00%	0,00	3,50%	0,40
+Экопласт	ПЭТ	20,00	18,90	0,00%	0,00	3,50%	0,40
+Метапласт	ПЭТ	27,00	20,96	22,00%	0,00	3,50%	0,40`
 
 const DEFAULT_SHIPMENTS: Omit<Shipment, 'id'>[] = [
+  // Акт № 279 — Промсталь, МС-5Б (тюк картон), авто Р142НЕ32, вес 18727. Дата 26.06→18.06 (сверено с 1С: реализация 00БП-001683 от 18.06.2026)
+  { date: '2026-06-18', supplier: 'Транзит', counterparty: 'Промсталь', fraction: 'тюк картон', vehicle: 'Р142НЕ32', transitPrice: 10.17, weight: 19009, price: 10.75, amount: Math.round(19009 * 10.75) },
+  // Акты 2607–2617 16.06.2026 — ЭКОБРЯНСК/ЭКОГРАД → ББФ (мал.кипы=картон; МС-5Б без подтипа/тех.обрезь=тюк картон)
+  { date: '2026-06-16', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'Н872УВ32', transitPrice: 9.71,  weight: 460,   price: 10.60, amount: Math.round(460   * 10.60) }, // Акт 2607
+  { date: '2026-06-16', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'О897КМ32', transitPrice: 10.67, weight: 3500,  price: 11.60, amount: Math.round(3500  * 11.60) }, // Акт 2608 (МС-5Б без подтипа)
+  { date: '2026-06-16', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'Р253КУ32', transitPrice: 9.71,  weight: 1060,  price: 10.60, amount: Math.round(1060  * 10.60) }, // Акт 2610
+  { date: '2026-06-16', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'О357РТ32', transitPrice: 9.71,  weight: 510,   price: 10.60, amount: Math.round(510   * 10.60) }, // Акт 2611
+  { date: '2026-06-16', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'О518ММ32', transitPrice: 10.67, weight: 13600, price: 11.60, amount: Math.round(13600 * 11.60) }, // Акт 2612 тех.обрезь
+  { date: '2026-06-16', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'К985АО32', transitPrice: 9.71,  weight: 3020,  price: 10.60, amount: Math.round(3020  * 10.60) }, // Акт 2613
+  { date: '2026-06-16', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'О357РТ32', transitPrice: 9.71,  weight: 1960,  price: 10.60, amount: Math.round(1960  * 10.60) }, // Акт 2614
+  { date: '2026-06-16', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'Н872УВ32', transitPrice: 9.71,  weight: 480,   price: 10.60, amount: Math.round(480   * 10.60) }, // Акт 2615
+  { date: '2026-06-16', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'Р253КУ32', transitPrice: 9.71,  weight: 670,   price: 10.60, amount: Math.round(670   * 10.60) }, // Акт 2616
+  { date: '2026-06-16', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'О081УК32', transitPrice: 9.71,  weight: 2780,  price: 10.60, amount: Math.round(2780  * 10.60) }, // Акт 2617
+  // Старые неоплаченные счета (без срока оплаты — давние долги, покупатели не платят)
+  { date: '2025-03-04', supplier: 'Старый счёт', counterparty: 'Полиар',     fraction: 'ПП ящик',       vehicle: '', transitPrice: 0, weight: 0, price: 0, amount: 207519 },
+  { date: '2025-06-11', supplier: 'Старый счёт', counterparty: 'Техком',     fraction: 'Стрейч',        vehicle: '', transitPrice: 0, weight: 0, price: 0, amount: 263676 },
+  { date: '2025-11-13', supplier: 'Старый счёт', counterparty: 'Кубаньэко',  fraction: 'пп мешки',      vehicle: '', transitPrice: 0, weight: 0, price: 0, amount: 83679 },
+  { date: '2025-11-24', supplier: 'Старый счёт', counterparty: 'ИП Яицкая',  fraction: 'пвх мебельная', vehicle: '', transitPrice: 0, weight: 0, price: 0, amount: 224508 },
+  { date: '2026-02-18', supplier: 'Старый счёт', counterparty: 'ИП Зарубин', fraction: 'биг бег 2',     vehicle: '', transitPrice: 0, weight: 0, price: 0, amount: 10150 },
+  { date: '2026-03-23', supplier: 'Старый счёт', counterparty: 'УТБО',       fraction: 'летники',       vehicle: '', transitPrice: 0, weight: 0, price: 0, amount: 110784 },
   // тех. обрезь и МС-5Б без подтипа = тюк картон, цена ББФ тюк картон 11,60
   { date: '2026-05-25', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'О518ММ32', transitPrice: 10.67, weight: 11600, price: 11.60, amount: 134560 },
   { date: '2026-05-25', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'О518ММ32', transitPrice: 10.67, weight: 10640, price: 11.60, amount: 123424 },
@@ -183,6 +266,456 @@ const DEFAULT_SHIPMENTS: Omit<Shipment, 'id'>[] = [
   { date: '2026-05-28', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'Р225УС32',  transitPrice: 9.71,  weight: 290,   price: 10.60, amount: Math.round(290   * 10.60) },
   { date: '2026-05-28', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'О357РТ32',  transitPrice: 9.71,  weight: 470,   price: 10.60, amount: Math.round(470   * 10.60) },
   { date: '2026-05-28', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'Р288КО32',  transitPrice: 9.71,  weight: 900,   price: 10.60, amount: Math.round(900   * 10.60) },
+  // Акт №2357 — Промсталь → ББФ, МС-5Б (тюк картон), авто М922ОЕ32, вес «фактически» 18413
+  { date: '2026-05-28', supplier: 'Транзит', counterparty: 'Промсталь', fraction: 'тюк картон', vehicle: 'М922ОЕ32', transitPrice: 10.17, weight: 18413, price: 10.75, amount: Math.round(18413 * 10.75) },
+  // Акт №2-091370002 — ЭКОГРАД → Л-Пак, макулатура гр.Б (тюк картон), авто МАН 718, источник Сергей Тула; цена с прайса: транзит 11,18 / продажа 12
+  { date: '2026-05-28', supplier: 'Транзит', counterparty: 'Л-Пак', fraction: 'тюк картон', vehicle: 'МАН 718', transitPrice: 11.18, weight: 21360, price: 12, amount: Math.round(21360 * 12) },
+  // Акты 29.05.2026 — ЭКОГРАД → ББФ: мал. кипы = картон (10,60/9,71), тех. обрезь = тюк картон (11,60/10,67)
+  { date: '2026-05-29', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'Н872УВ32', transitPrice: 9.71,  weight: 1010,  price: 10.60, amount: Math.round(1010  * 10.60) }, // Акт 2376
+  { date: '2026-05-29', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'О668РХ32', transitPrice: 9.71,  weight: 640,   price: 10.60, amount: Math.round(640   * 10.60) }, // Акт 2374
+  { date: '2026-05-29', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'Н872УВ32', transitPrice: 9.71,  weight: 550,   price: 10.60, amount: Math.round(550   * 10.60) }, // Акт 2372
+  { date: '2026-05-29', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'Р288КО32', transitPrice: 9.71,  weight: 590,   price: 10.60, amount: Math.round(590   * 10.60) }, // Акт 2371
+  { date: '2026-05-29', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'О957ВО32', transitPrice: 9.71,  weight: 1990,  price: 10.60, amount: Math.round(1990  * 10.60) }, // Акт 2370
+  { date: '2026-05-29', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'О518ММ32', transitPrice: 10.67, weight: 12900, price: 11.60, amount: Math.round(12900 * 11.60) }, // Акт 2369 тех.обрезь
+  { date: '2026-05-29', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'О357РТ32', transitPrice: 9.71,  weight: 1170,  price: 10.60, amount: Math.round(1170  * 10.60) }, // Акт 2368
+  { date: '2026-05-29', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'О957ВО32', transitPrice: 9.71,  weight: 850,   price: 10.60, amount: Math.round(850   * 10.60) }, // Акт 2367
+  { date: '2026-05-29', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'О994ОА32', transitPrice: 9.71,  weight: 2720,  price: 10.60, amount: Math.round(2720  * 10.60) }, // Акт 2361 (ЭКОБРЯНСК→ББФ, источник Глобал)
+  // Акты 30.05.2026 — ЭКОГРАД → Л-Пак, макулатура гр.Б (тюк картон), источник Агроторг Курск; цена с прайса: транзит 11,18 / продажа 12
+  { date: '2026-05-30', supplier: 'Транзит', counterparty: 'Л-Пак', fraction: 'тюк картон', vehicle: 'МАН 142', transitPrice: 11.18, weight: 19920, price: 12, amount: Math.round(19920 * 12) }, // Акт 2-091370004
+  { date: '2026-05-30', supplier: 'Транзит', counterparty: 'Л-Пак', fraction: 'тюк картон', vehicle: 'ДАФ 960', transitPrice: 11.18, weight: 19780, price: 12, amount: Math.round(19780 * 12) }, // Акт 2-091370003
+  // Промсталь — тюк картон, авто Н344РС32
+  { date: '2026-05-29', supplier: 'Транзит', counterparty: 'Промсталь', fraction: 'тюк картон', vehicle: 'Н344РС32', transitPrice: 10.17, weight: 20080, price: 11.90, amount: Math.round(20080 * 11.90) },
+  // Акты 29.05.2026 — Промсталь → ББФ, тюк картон (МС-5Б / тех. обрезь)
+  { date: '2026-05-29', supplier: 'Транзит', counterparty: 'Промсталь', fraction: 'тюк картон', vehicle: 'Н653ОК32', transitPrice: 10.17, weight: 7780, price: 10.90, amount: Math.round(7780 * 10.90) }, // Акт 2375
+  { date: '2026-05-29', supplier: 'Транзит', counterparty: 'Промсталь', fraction: 'тюк картон', vehicle: 'М629ТС32', transitPrice: 10.17, weight: 8680, price: 10.90, amount: Math.round(8680 * 10.90) }, // Акт 2373 тех.обрезь
+  // Анализ №3361 (ОБК) — ЭКОГРАД → ОБК, МС-5Б (тюк картон), 29.05.2026
+  { date: '2026-05-29', supplier: 'Транзит', counterparty: 'ОБК', fraction: 'тюк картон', vehicle: '', transitPrice: 12.63, weight: 18780, price: 13.50, amount: Math.round(18780 * 13.50) },
+  // Акты 01.06.2026 — ЭКОГРАД → ББФ (мал. кипы = картон; тех. обрезь = тюк картон)
+  { date: '2026-06-01', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'К750СС750', transitPrice: 9.71,  weight: 3020,  price: 10.60, amount: Math.round(3020  * 10.60) }, // Акт 2399
+  { date: '2026-06-01', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'О357РТ32',  transitPrice: 9.71,  weight: 910,   price: 10.60, amount: Math.round(910   * 10.60) }, // Акт 2398
+  { date: '2026-06-01', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'О957ВО32',  transitPrice: 9.71,  weight: 910,   price: 10.60, amount: Math.round(910   * 10.60) }, // Акт 2395
+  { date: '2026-06-01', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'К985АО32',  transitPrice: 9.71,  weight: 3080,  price: 10.60, amount: Math.round(3080  * 10.60) }, // Акт 2394
+  { date: '2026-06-01', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'О668РХ32',  transitPrice: 9.71,  weight: 910,   price: 10.60, amount: Math.round(910   * 10.60) }, // Акт 2393
+  { date: '2026-06-01', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'О518ММ32',  transitPrice: 10.67, weight: 15980, price: 11.60, amount: Math.round(15980 * 11.60) }, // Акт 2389 тех.обрезь
+  { date: '2026-06-01', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'О357РТ32',  transitPrice: 9.71,  weight: 1170,  price: 10.60, amount: Math.round(1170  * 10.60) }, // Акт 2383
+  { date: '2026-06-01', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'О668РХ32',  transitPrice: 9.71,  weight: 730,   price: 10.60, amount: Math.round(730   * 10.60) }, // Акт 2382
+  { date: '2026-06-01', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'О957ВО32',  transitPrice: 9.71,  weight: 1600,  price: 10.60, amount: Math.round(1600  * 10.60) }, // Акт 2381
+  // Акты 02.06.2026 — ЭКОГРАД → ББФ (мал. кипы = картон; без квалификатора = тюк картон)
+  { date: '2026-06-02', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'О357РТ32',  transitPrice: 9.71,  weight: 790,   price: 10.60, amount: Math.round(790   * 10.60) }, // Акт 2415
+  { date: '2026-06-02', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'О357РТ32',  transitPrice: 9.71,  weight: 910,   price: 10.60, amount: Math.round(910   * 10.60) }, // Акт 2408
+  { date: '2026-06-02', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'О957ВО32',  transitPrice: 9.71,  weight: 1650,  price: 10.60, amount: Math.round(1650  * 10.60) }, // Акт 2414
+  { date: '2026-06-02', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'К985АО32',  transitPrice: 9.71,  weight: 3140,  price: 10.60, amount: Math.round(3140  * 10.60) }, // Акт 2413
+  { date: '2026-06-02', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'Н872УВ32',  transitPrice: 9.71,  weight: 920,   price: 10.60, amount: Math.round(920   * 10.60) }, // Акт 2411
+  { date: '2026-06-02', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'Р994ОА32',  transitPrice: 9.71,  weight: 4140,  price: 10.60, amount: Math.round(4140  * 10.60) }, // Акт 2404
+  { date: '2026-06-02', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'Р180ЕХ32',  transitPrice: 10.67, weight: 13180, price: 11.60, amount: Math.round(13180 * 11.60) }, // Акт 2409
+  { date: '2026-06-02', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'О897КМ32',  transitPrice: 9.71,  weight: 1540,  price: 10.60, amount: Math.round(1540  * 10.60) }, // Акт 2402
+  { date: '2026-06-02', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'Р288КО32',  transitPrice: 9.71,  weight: 920,   price: 10.60, amount: Math.round(920   * 10.60) }, // Акт 2406
+  { date: '2026-06-02', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'О957ВО32',  transitPrice: 10.67, weight: 2150,  price: 11.60, amount: Math.round(2150  * 11.60) }, // Акт 2407
+  // Акт входного контроля ДПЛ Полимер 03.06.2026 — ЭКОГРАД → ДПЛ Полимер, канистры прессованные (Канистра химия), вес за вычетом засора 5723
+  { date: '2026-06-03', supplier: 'Транзит', counterparty: 'ДПЛ Полимер', fraction: 'Канистра химия', vehicle: '', transitPrice: 24.91, weight: 5723, price: 32, amount: Math.round(5723 * 32) },
+  // Акты 03.06.2026 — ЭКОГРАД → ББФ (мал. кипы → картон; МС-5Б без квал. / тех. обрезь → тюк картон)
+  { date: '2026-06-03', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'К750СС750', transitPrice: 9.71,  weight: 3140,  price: 10.60, amount: Math.round(3140  * 10.60) }, // Акт 2436
+  { date: '2026-06-03', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'О357РТ32',  transitPrice: 9.71,  weight: 990,   price: 10.60, amount: Math.round(990   * 10.60) }, // Акт 2435
+  { date: '2026-06-03', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'О518ММ32',  transitPrice: 10.67, weight: 20752, price: 11.60, amount: Math.round(20752 * 11.60) }, // Акт 2434 (фактически оказалось 20752)
+  { date: '2026-06-03', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'Н872УВ32',  transitPrice: 9.71,  weight: 580,   price: 10.60, amount: Math.round(580   * 10.60) }, // Акт 2433
+  { date: '2026-06-03', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'Н780СО32',  transitPrice: 9.71,  weight: 2780,  price: 10.60, amount: Math.round(2780  * 10.60) }, // Акт 2432
+  { date: '2026-06-03', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'О518ММ32',  transitPrice: 10.67, weight: 11000, price: 11.60, amount: Math.round(11000 * 11.60) }, // Акт 2430
+  { date: '2026-06-03', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'О957ВО32',  transitPrice: 9.71,  weight: 1410,  price: 10.60, amount: Math.round(1410  * 10.60) }, // Акт 2431
+  { date: '2026-06-03', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'Н872УВ32',  transitPrice: 9.71,  weight: 510,   price: 10.60, amount: Math.round(510   * 10.60) }, // Акт 2429
+  { date: '2026-06-03', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'О357РТ32',  transitPrice: 9.71,  weight: 430,   price: 10.60, amount: Math.round(430   * 10.60) }, // Акт 2428
+  { date: '2026-06-03', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'О518ММ32',  transitPrice: 10.67, weight: 10700, price: 11.60, amount: Math.round(10700 * 11.60) }, // Акт 2425 тех.обрезь
+  { date: '2026-06-03', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'Р994ОА32',  transitPrice: 9.71,  weight: 2880,  price: 10.60, amount: Math.round(2880  * 10.60) }, // Акт 2427
+  { date: '2026-06-03', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'Р288КО32',  transitPrice: 9.71,  weight: 980,   price: 10.60, amount: Math.round(980   * 10.60) }, // Акт 2424
+  { date: '2026-06-03', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'О668РХ32',  transitPrice: 9.71,  weight: 650,   price: 10.60, amount: Math.round(650   * 10.60) }, // Акт 2423
+  // Акт 2439 03.06.2026 — Промсталь → ББФ, МС-5Б (тюк картон), авто У432КХ774
+  { date: '2026-06-03', supplier: 'Транзит', counterparty: 'Промсталь', fraction: 'тюк картон', vehicle: 'У432КХ774', transitPrice: 10.17, weight: 19588, price: 10.90, amount: Math.round(19588 * 10.90) }, // Акт 2439
+  // Акт по количеству-качеству 03.06.2026 — ЭКОГРАД → Техинвест, Стрейч 2 сорт, вес по факту 16740
+  { date: '2026-06-03', supplier: 'Транзит', counterparty: 'Техинвест', fraction: 'Стрейч', vehicle: '', transitPrice: 23.33, weight: 16740, price: 35, amount: Math.round(16740 * 35) },
+  // Акт 2225 04.06.2026 (Бумажная мануфактура = Кастор-К) — поставщик Темирус, книга (7Б), авто Н960КК57, вес 19300
+  { date: '2026-06-04', supplier: 'Транзит', counterparty: 'Кастор-К', fraction: 'книга', vehicle: 'Н960КК57', transitPrice: 12.15, weight: 19300, price: 13, amount: Math.round(19300 * 13) },
+  // ===== Отгрузки Транзит 04.05–21.05.2026 (из Кни.xlsx) =====
+  { date: '2026-05-04', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'Р253КУ32', transitPrice: 10.67, weight: 1980, price: 13.5, amount: Math.round(1980 * 13.5) },
+  { date: '2026-05-04', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Н872УВ32', transitPrice: 9.71, weight: 670, price: 12.5, amount: Math.round(670 * 12.5) },
+  { date: '2026-05-04', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О668РХ32', transitPrice: 9.71, weight: 290, price: 12.5, amount: Math.round(290 * 12.5) },
+  { date: '2026-05-04', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'К985АО32', transitPrice: 9.71, weight: 2780, price: 12.5, amount: Math.round(2780 * 12.5) },
+  { date: '2026-05-04', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р994ОА32', transitPrice: 9.71, weight: 3380, price: 12.5, amount: Math.round(3380 * 12.5) },
+  { date: '2026-05-04', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О957ВО32', transitPrice: 9.71, weight: 1045, price: 12.5, amount: Math.round(1045 * 12.5) },
+  { date: '2026-05-04', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р288КО32', transitPrice: 9.71, weight: 410, price: 12.5, amount: Math.round(410 * 12.5) },
+  { date: '2026-05-04', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'К750СС750', transitPrice: 9.71, weight: 3080, price: 12.5, amount: Math.round(3080 * 12.5) },
+  { date: '2026-05-04', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р288КО32', transitPrice: 9.71, weight: 710, price: 12.5, amount: Math.round(710 * 12.5) },
+  { date: '2026-05-04', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р253КУ32', transitPrice: 9.71, weight: 780, price: 12.5, amount: Math.round(780 * 12.5) },
+  { date: '2026-05-04', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О957ВО32', transitPrice: 9.71, weight: 615, price: 12.5, amount: Math.round(615 * 12.5) },
+  { date: '2026-05-04', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О357РТ32', transitPrice: 9.71, weight: 860, price: 12.5, amount: Math.round(860 * 12.5) },
+  { date: '2026-05-04', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О668РХ32', transitPrice: 9.71, weight: 760, price: 12.5, amount: Math.round(760 * 12.5) },
+  { date: '2026-05-05', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О668РХ32', transitPrice: 9.71, weight: 480, price: 12.5, amount: Math.round(480 * 12.5) },
+  { date: '2026-05-05', supplier: 'Транзит', counterparty: 'ИП Фиалкаускас', fraction: 'тюк стрейч', vehicle: 'Р875АВ32', transitPrice: 24.91, weight: 0, price: 32, amount: Math.round(0 * 32) },
+  { date: '2026-05-05', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'К985АО32', transitPrice: 9.71, weight: 3280, price: 12.5, amount: Math.round(3280 * 12.5) },
+  { date: '2026-05-05', supplier: 'Транзит', counterparty: 'ИП Фиалкаускас', fraction: 'Тюк пвд цвет', vehicle: 'Р875АВ32', transitPrice: 20.96, weight: 1196, price: 27, amount: Math.round(1196 * 27) },
+  { date: '2026-05-05', supplier: 'Транзит', counterparty: 'ИП Фиалкаускас', fraction: 'тюк стрейч', vehicle: 'Р875АВ32', transitPrice: 24.91, weight: 14786, price: 32, amount: Math.round(14786 * 32) },
+  { date: '2026-05-05', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О957ВО32', transitPrice: 9.71, weight: 760, price: 12.5, amount: Math.round(760 * 12.5) },
+  { date: '2026-05-05', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: '09650м32', transitPrice: 10.67, weight: 19440, price: 13.5, amount: Math.round(19440 * 13.5) },
+  { date: '2026-05-05', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О957ВО32', transitPrice: 9.71, weight: 1220, price: 12.5, amount: Math.round(1220 * 12.5) },
+  { date: '2026-05-05', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'МАН О518ММ32, п/п ВА 5251 32', transitPrice: 10.67, weight: 18880, price: 13.5, amount: Math.round(18880 * 13.5) },
+  { date: '2026-05-05', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р253КУ32', transitPrice: 9.71, weight: 1010, price: 12.5, amount: Math.round(1010 * 12.5) },
+  { date: '2026-05-05', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р253КУ32', transitPrice: 9.71, weight: 830, price: 12.5, amount: Math.round(830 * 12.5) },
+  { date: '2026-05-05', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О357РТ32', transitPrice: 9.71, weight: 1680, price: 12.5, amount: Math.round(1680 * 12.5) },
+  { date: '2026-05-05', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Н872УВ32', transitPrice: 9.71, weight: 400, price: 12.5, amount: Math.round(400 * 12.5) },
+  { date: '2026-05-05', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О668РХ32', transitPrice: 9.71, weight: 350, price: 12.5, amount: Math.round(350 * 12.5) },
+  { date: '2026-05-06', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'О357РТ32', transitPrice: 10.67, weight: 1020, price: 13.5, amount: Math.round(1020 * 13.5) },
+  { date: '2026-05-06', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О957ВО32', transitPrice: 9.71, weight: 502, price: 12.5, amount: Math.round(502 * 12.5) },
+  { date: '2026-05-06', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О357РТ32', transitPrice: 9.71, weight: 650, price: 12.5, amount: Math.round(650 * 12.5) },
+  { date: '2026-05-06', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'К985АО32', transitPrice: 9.71, weight: 3020, price: 12.5, amount: Math.round(3020 * 12.5) },
+  { date: '2026-05-06', supplier: 'Транзит', counterparty: 'ОБК', fraction: 'тюк картон', vehicle: 'Р528УМ57', transitPrice: 12.63, weight: 18020, price: 13.5, amount: Math.round(18020 * 13.5) },
+  { date: '2026-05-06', supplier: 'Транзит', counterparty: 'ДПЛ-Полимер', fraction: 'тюк канистра хим', vehicle: 'Р253КУ32', transitPrice: 24.91, weight: 2826, price: 32, amount: Math.round(2826 * 32) },
+  { date: '2026-05-06', supplier: 'Транзит', counterparty: 'ОБК', fraction: 'тюк картон', vehicle: 'Р528УМ57', transitPrice: 12.63, weight: 18820, price: 13.5, amount: Math.round(18820 * 13.5) },
+  { date: '2026-05-06', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'о677ур32', transitPrice: 10.67, weight: 16000, price: 13.5, amount: Math.round(16000 * 13.5) },
+  { date: '2026-05-06', supplier: 'Транзит', counterparty: 'ОБК', fraction: 'тюк картон', vehicle: 'У602УО/57', transitPrice: 12.63, weight: 19700, price: 13.5, amount: Math.round(19700 * 13.5) },
+  { date: '2026-05-06', supplier: 'Транзит', counterparty: 'ОБК', fraction: 'тюк картон', vehicle: 'Р528УМ57', transitPrice: 12.63, weight: 18400, price: 13.5, amount: Math.round(18400 * 13.5) },
+  { date: '2026-05-06', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'О357РТ32', transitPrice: 10.67, weight: 1100, price: 13.5, amount: Math.round(1100 * 13.5) },
+  { date: '2026-05-06', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р253КУ32', transitPrice: 9.71, weight: 1430, price: 12.5, amount: Math.round(1430 * 12.5) },
+  { date: '2026-05-06', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р288КО32', transitPrice: 9.71, weight: 1480, price: 12.5, amount: Math.round(1480 * 12.5) },
+  { date: '2026-05-06', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Н872УВ32', transitPrice: 9.71, weight: 770, price: 12.5, amount: Math.round(770 * 12.5) },
+  { date: '2026-05-06', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Н450УТ32', transitPrice: 9.71, weight: 2420, price: 12.5, amount: Math.round(2420 * 12.5) },
+  { date: '2026-05-06', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'B157XB/161', transitPrice: 10.67, weight: 19200, price: 13.5, amount: Math.round(19200 * 13.5) },
+  { date: '2026-05-06', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'К750СС750', transitPrice: 9.71, weight: 3120, price: 12.5, amount: Math.round(3120 * 12.5) },
+  { date: '2026-05-06', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'Р288КО32', transitPrice: 10.67, weight: 617, price: 13.5, amount: Math.round(617 * 13.5) },
+  { date: '2026-05-06', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О957ВО32', transitPrice: 9.71, weight: 478, price: 12.5, amount: Math.round(478 * 12.5) },
+  { date: '2026-05-06', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'Р288КО32', transitPrice: 10.67, weight: 683, price: 13.5, amount: Math.round(683 * 13.5) },
+  { date: '2026-05-06', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О668РХ32', transitPrice: 9.71, weight: 1710, price: 12.5, amount: Math.round(1710 * 12.5) },
+  { date: '2026-05-07', supplier: 'Транзит', counterparty: 'ОБК', fraction: 'тюк картон', vehicle: 'Р528УМ57', transitPrice: 12.63, weight: 18390, price: 13.5, amount: Math.round(18390 * 13.5) },
+  { date: '2026-05-07', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О668РХ32', transitPrice: 9.71, weight: 668, price: 12.5, amount: Math.round(668 * 12.5) },
+  { date: '2026-05-07', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р288КО32', transitPrice: 9.71, weight: 810, price: 12.5, amount: Math.round(810 * 12.5) },
+  { date: '2026-05-07', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О357РТ32', transitPrice: 9.71, weight: 450, price: 12.5, amount: Math.round(450 * 12.5) },
+  { date: '2026-05-07', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Н872УВ32', transitPrice: 9.71, weight: 1150, price: 12.5, amount: Math.round(1150 * 12.5) },
+  { date: '2026-05-07', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О357РТ32', transitPrice: 9.71, weight: 1130, price: 12.5, amount: Math.round(1130 * 12.5) },
+  { date: '2026-05-07', supplier: 'Транзит', counterparty: 'ОБК', fraction: 'тюк картон', vehicle: 'Т589ЕС/57', transitPrice: 12.63, weight: 16820, price: 13.5, amount: Math.round(16820 * 13.5) },
+  { date: '2026-05-07', supplier: 'Транзит', counterparty: 'ПЭБМ', fraction: 'тюк картон', vehicle: 'О062МР40', transitPrice: 12.5, weight: 20620, price: 12.5, amount: Math.round(20620 * 12.5) },
+  { date: '2026-05-07', supplier: 'Транзит', counterparty: 'ОБК', fraction: 'тюк картон', vehicle: 'У225ХК 57', transitPrice: 12.63, weight: 19760, price: 13.5, amount: Math.round(19760 * 13.5) },
+  { date: '2026-05-07', supplier: 'Транзит', counterparty: 'ОБК', fraction: 'тюк картон', vehicle: 'Р528УМ57', transitPrice: 12.63, weight: 18680, price: 13.5, amount: Math.round(18680 * 13.5) },
+  { date: '2026-05-07', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Н872УВ32', transitPrice: 9.71, weight: 60, price: 12.5, amount: Math.round(60 * 12.5) },
+  { date: '2026-05-07', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'Н590АЕ68', transitPrice: 10.67, weight: 19360, price: 13.5, amount: Math.round(19360 * 13.5) },
+  { date: '2026-05-07', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О668РХ32', transitPrice: 9.71, weight: 552, price: 12.5, amount: Math.round(552 * 12.5) },
+  { date: '2026-05-07', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р253КУ32', transitPrice: 9.71, weight: 740, price: 12.5, amount: Math.round(740 * 12.5) },
+  { date: '2026-05-07', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О957ВО32', transitPrice: 9.71, weight: 960, price: 12.5, amount: Math.round(960 * 12.5) },
+  { date: '2026-05-07', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р253КУ32', transitPrice: 9.71, weight: 1080, price: 12.5, amount: Math.round(1080 * 12.5) },
+  { date: '2026-05-07', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'С946ТО67', transitPrice: 10.67, weight: 19440, price: 13.5, amount: Math.round(19440 * 13.5) },
+  { date: '2026-05-07', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Н872УВ32', transitPrice: 9.71, weight: 3300, price: 12.5, amount: Math.round(3300 * 12.5) },
+  { date: '2026-05-08', supplier: 'Транзит', counterparty: 'ОБК', fraction: 'тюк картон', vehicle: 'Р528УМ57', transitPrice: 12.63, weight: 18420, price: 13.5, amount: Math.round(18420 * 13.5) },
+  { date: '2026-05-08', supplier: 'Транзит', counterparty: 'Промсталь', fraction: 'тюк картон', vehicle: 'О668РХ32', transitPrice: 10.17, weight: 18440, price: 12.9, amount: Math.round(18440 * 12.9) },
+  { date: '2026-05-08', supplier: 'Транзит', counterparty: 'ОБК', fraction: 'тюк картон', vehicle: 'М161ТТ32', transitPrice: 12.63, weight: 19560, price: 13.5, amount: Math.round(19560 * 13.5) },
+  { date: '2026-05-08', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'МАН О518ММ32, п/п ВА 5251 32', transitPrice: 10.67, weight: 13760, price: 13.5, amount: Math.round(13760 * 13.5) },
+  { date: '2026-05-08', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О957ВО32', transitPrice: 9.71, weight: 820, price: 12.5, amount: Math.round(820 * 12.5) },
+  { date: '2026-05-08', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О668РХ32', transitPrice: 9.71, weight: 680, price: 12.5, amount: Math.round(680 * 12.5) },
+  { date: '2026-05-08', supplier: 'Транзит', counterparty: 'ОБК', fraction: 'тюк картон', vehicle: 'Р528УМ57', transitPrice: 12.63, weight: 18680, price: 13.5, amount: Math.round(18680 * 13.5) },
+  { date: '2026-05-08', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р288КО32', transitPrice: 9.71, weight: 530, price: 12.5, amount: Math.round(530 * 12.5) },
+  { date: '2026-05-08', supplier: 'Транзит', counterparty: 'ОБК', fraction: 'тюк картон', vehicle: 'Р628ОС/32', transitPrice: 12.63, weight: 19720, price: 13.5, amount: Math.round(19720 * 13.5) },
+  { date: '2026-05-09', supplier: 'Транзит', counterparty: 'Промсталь', fraction: 'тюк картон', vehicle: 'О668РХ32', transitPrice: 10.17, weight: 20820, price: 12.9, amount: Math.round(20820 * 12.9) },
+  { date: '2026-05-08', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'МАН О518ММ32, п/п ВА 5251 32', transitPrice: 10.67, weight: 19460, price: 13.5, amount: Math.round(19460 * 13.5) },
+  { date: '2026-05-08', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'О357РТ32', transitPrice: 10.67, weight: 1820, price: 13.5, amount: Math.round(1820 * 13.5) },
+  { date: '2026-05-08', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р253КУ32', transitPrice: 9.71, weight: 580, price: 12.5, amount: Math.round(580 * 12.5) },
+  { date: '2026-05-08', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'Р253КУ32', transitPrice: 10.67, weight: 1910, price: 13.5, amount: Math.round(1910 * 13.5) },
+  { date: '2026-05-08', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'К985АО32', transitPrice: 9.71, weight: 2520, price: 12.5, amount: Math.round(2520 * 12.5) },
+  { date: '2026-05-12', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р288КО32', transitPrice: 9.71, weight: 1810, price: 12.5, amount: Math.round(1810 * 12.5) },
+  { date: '2026-05-12', supplier: 'Транзит', counterparty: 'ОБК', fraction: 'тюк картон', vehicle: 'Р528УМ57', transitPrice: 12.63, weight: 22040, price: 13.5, amount: Math.round(22040 * 13.5) },
+  { date: '2026-05-12', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О957ВО32', transitPrice: 9.71, weight: 1560, price: 12.5, amount: Math.round(1560 * 12.5) },
+  { date: '2026-05-12', supplier: 'Транзит', counterparty: 'ОБК', fraction: 'тюк картон', vehicle: 'Р644ЕВ46', transitPrice: 12.63, weight: 19520, price: 13.5, amount: Math.round(19520 * 13.5) },
+  { date: '2026-05-12', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'МАН О518ММ32, п/п ВА 5251 32', transitPrice: 10.67, weight: 13260, price: 13.5, amount: Math.round(13260 * 13.5) },
+  { date: '2026-05-12', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'Р253КУ32', transitPrice: 10.67, weight: 2040, price: 13.5, amount: Math.round(2040 * 13.5) },
+  { date: '2026-05-12', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О957ВО32', transitPrice: 9.71, weight: 330, price: 12.5, amount: Math.round(330 * 12.5) },
+  { date: '2026-05-12', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р288КО32', transitPrice: 9.71, weight: 1790, price: 12.5, amount: Math.round(1790 * 12.5) },
+  { date: '2026-05-12', supplier: 'Транзит', counterparty: 'Л-Пак', fraction: 'тюк картон', vehicle: 'Р718КО/48', transitPrice: 11.18, weight: 20700, price: 13.2, amount: Math.round(20700 * 13.2) },
+  { date: '2026-05-12', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О357РТ32', transitPrice: 9.71, weight: 680, price: 12.5, amount: Math.round(680 * 12.5) },
+  { date: '2026-05-12', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'К750СС750', transitPrice: 9.71, weight: 2000, price: 12.5, amount: Math.round(2000 * 12.5) },
+  { date: '2026-05-12', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О668РХ32', transitPrice: 9.71, weight: 250, price: 12.5, amount: Math.round(250 * 12.5) },
+  { date: '2026-05-12', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'К985АО32', transitPrice: 9.71, weight: 3160, price: 12.5, amount: Math.round(3160 * 12.5) },
+  { date: '2026-05-12', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'Р253КУ32', transitPrice: 10.67, weight: 2490, price: 13.5, amount: Math.round(2490 * 13.5) },
+  { date: '2026-05-12', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'К985АО32', transitPrice: 9.71, weight: 3040, price: 12.5, amount: Math.round(3040 * 12.5) },
+  { date: '2026-05-13', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О357РТ32', transitPrice: 9.71, weight: 510, price: 12.5, amount: Math.round(510 * 12.5) },
+  { date: '2026-05-13', supplier: 'Транзит', counterparty: 'ОБК', fraction: 'тюк картон', vehicle: 'Р528УМ57', transitPrice: 12.63, weight: 19540, price: 13.5, amount: Math.round(19540 * 13.5) },
+  { date: '2026-05-13', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О957ВО32', transitPrice: 9.71, weight: 1100, price: 12.5, amount: Math.round(1100 * 12.5) },
+  { date: '2026-05-13', supplier: 'Транзит', counterparty: 'Промсталь', fraction: 'втулка', vehicle: 'В168УУ57', transitPrice: 9.9, weight: 20010, price: 9.9, amount: Math.round(20010 * 9.9) },
+  { date: '2026-05-13', supplier: 'Транзит', counterparty: 'ОБК', fraction: 'тюк картон', vehicle: 'Р528УМ57', transitPrice: 12.63, weight: 19980, price: 13.5, amount: Math.round(19980 * 13.5) },
+  { date: '2026-05-13', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О957ВО32', transitPrice: 9.71, weight: 2560, price: 12.5, amount: Math.round(2560 * 12.5) },
+  { date: '2026-05-13', supplier: 'Транзит', counterparty: 'Рустара', fraction: 'тюк биг бег 4', vehicle: 'В168УУ57', transitPrice: 21.75, weight: 3508, price: 28, amount: Math.round(3508 * 28) },
+  { date: '2026-05-13', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р253КУ32', transitPrice: 9.71, weight: 1000, price: 12.5, amount: Math.round(1000 * 12.5) },
+  { date: '2026-05-13', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Н872УВ32', transitPrice: 9.71, weight: 720, price: 12.5, amount: Math.round(720 * 12.5) },
+  { date: '2026-05-13', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'Н977ОХ32', transitPrice: 10.67, weight: 19363, price: 13.5, amount: Math.round(19363 * 13.5) },
+  { date: '2026-05-13', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р253КУ32', transitPrice: 9.71, weight: 710, price: 12.5, amount: Math.round(710 * 12.5) },
+  { date: '2026-05-13', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р288КО32', transitPrice: 9.71, weight: 410, price: 12.5, amount: Math.round(410 * 12.5) },
+  { date: '2026-05-14', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'Н586ХУ32', transitPrice: 10.67, weight: 18096, price: 13.5, amount: Math.round(18096 * 13.5) },
+  { date: '2026-05-14', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Н872УВ32', transitPrice: 9.71, weight: 880, price: 12.5, amount: Math.round(880 * 12.5) },
+  { date: '2026-05-14', supplier: 'Транзит', counterparty: 'ОБК', fraction: 'тюк картон', vehicle: 'Т589ЕС/ 57', transitPrice: 12.63, weight: 19320, price: 13.5, amount: Math.round(19320 * 13.5) },
+  { date: '2026-05-14', supplier: 'Транзит', counterparty: 'ОБК', fraction: 'тюк картон', vehicle: 'Т589ЕС/ 57', transitPrice: 12.63, weight: 19620, price: 13.5, amount: Math.round(19620 * 13.5) },
+  { date: '2026-05-14', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'МАН О518ММ32, п/п ВА 5251 32', transitPrice: 10.67, weight: 18020, price: 13.5, amount: Math.round(18020 * 13.5) },
+  { date: '2026-05-14', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Н872УВ32', transitPrice: 9.71, weight: 700, price: 12.5, amount: Math.round(700 * 12.5) },
+  { date: '2026-05-14', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р253КУ32', transitPrice: 9.71, weight: 830, price: 12.5, amount: Math.round(830 * 12.5) },
+  { date: '2026-05-14', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О668РХ32', transitPrice: 9.71, weight: 580, price: 12.5, amount: Math.round(580 * 12.5) },
+  { date: '2026-05-14', supplier: 'Транзит', counterparty: 'Промсталь', fraction: 'тюк картон', vehicle: 'К852КУ32,', transitPrice: 10.17, weight: 18391, price: 11.75, amount: Math.round(18391 * 11.75) },
+  { date: '2026-05-14', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'МАН О518ММ32, п/п ВА 5251 32', transitPrice: 10.67, weight: 20940, price: 13.5, amount: Math.round(20940 * 13.5) },
+  { date: '2026-05-14', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р253КУ32', transitPrice: 9.71, weight: 1890, price: 12.5, amount: Math.round(1890 * 12.5) },
+  { date: '2026-05-14', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'К985АО32', transitPrice: 9.71, weight: 3620, price: 12.5, amount: Math.round(3620 * 12.5) },
+  { date: '2026-05-14', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Н872УВ32', transitPrice: 9.71, weight: 570, price: 12.5, amount: Math.round(570 * 12.5) },
+  { date: '2026-05-14', supplier: 'Транзит', counterparty: 'Промсталь', fraction: 'тюк картон', vehicle: 'Р253КУ32', transitPrice: 10.17, weight: 19940, price: 12.9, amount: Math.round(19940 * 12.9) },
+  { date: '2026-05-15', supplier: 'Транзит', counterparty: 'ОБК', fraction: 'тюк картон', vehicle: 'Р528УМ57', transitPrice: 12.63, weight: 20080, price: 13.5, amount: Math.round(20080 * 13.5) },
+  { date: '2026-05-15', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О668РХ32', transitPrice: 9.71, weight: 940, price: 11.6, amount: Math.round(940 * 11.6) },
+  { date: '2026-05-15', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Н872УВ32', transitPrice: 9.71, weight: 910, price: 11.6, amount: Math.round(910 * 11.6) },
+  { date: '2026-05-15', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р253КУ32', transitPrice: 9.71, weight: 920, price: 11.6, amount: Math.round(920 * 11.6) },
+  { date: '2026-05-15', supplier: 'Транзит', counterparty: 'ОБК', fraction: 'тюк картон', vehicle: 'Р528УМ57', transitPrice: 12.63, weight: 17580, price: 13.5, amount: Math.round(17580 * 13.5) },
+  { date: '2026-05-15', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'Н351ВН32', transitPrice: 10.67, weight: 19643, price: 12.6, amount: Math.round(19643 * 12.6) },
+  { date: '2026-05-15', supplier: 'Транзит', counterparty: 'ОБК', fraction: 'тюк картон', vehicle: 'н453ау57', transitPrice: 12.63, weight: 19820, price: 13.5, amount: Math.round(19820 * 13.5) },
+  { date: '2026-05-15', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'Н368КО32', transitPrice: 10.67, weight: 19121, price: 12.6, amount: Math.round(19121 * 12.6) },
+  { date: '2026-05-15', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О668РХ32', transitPrice: 9.71, weight: 500, price: 11.6, amount: Math.round(500 * 11.6) },
+  { date: '2026-05-15', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р288КО32', transitPrice: 9.71, weight: 410, price: 11.6, amount: Math.round(410 * 11.6) },
+  { date: '2026-05-15', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'Р253КУ32', transitPrice: 10.67, weight: 2410, price: 12.6, amount: Math.round(2410 * 12.6) },
+  { date: '2026-05-18', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р253КУ32', transitPrice: 9.71, weight: 1260, price: 11.6, amount: Math.round(1260 * 11.6) },
+  { date: '2026-05-18', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'О357РТ32', transitPrice: 10.67, weight: 1910, price: 12.6, amount: Math.round(1910 * 12.6) },
+  { date: '2026-05-18', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'Р608ХР32', transitPrice: 10.67, weight: 18520, price: 12.6, amount: Math.round(18520 * 12.6) },
+  { date: '2026-05-18', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р147КЕ32', transitPrice: 9.71, weight: 4540, price: 11.6, amount: Math.round(4540 * 11.6) },
+  { date: '2026-05-18', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'К985АО32', transitPrice: 9.71, weight: 3100, price: 11.6, amount: Math.round(3100 * 11.6) },
+  { date: '2026-05-18', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'МАН О518ММ32, п/п ВА 5251 32', transitPrice: 10.67, weight: 20420, price: 12.6, amount: Math.round(20420 * 12.6) },
+  { date: '2026-05-18', supplier: 'Транзит', counterparty: 'ОБК', fraction: 'тюк картон', vehicle: 'Н595ТЕ46', transitPrice: 12.63, weight: 19880, price: 13.5, amount: Math.round(19880 * 13.5) },
+  { date: '2026-05-18', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О668РХ32', transitPrice: 9.71, weight: 620, price: 11.6, amount: Math.round(620 * 11.6) },
+  { date: '2026-05-18', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'К985АО32', transitPrice: 9.71, weight: 3400, price: 11.6, amount: Math.round(3400 * 11.6) },
+  { date: '2026-05-18', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р147КЕ32', transitPrice: 9.71, weight: 3600, price: 11.6, amount: Math.round(3600 * 11.6) },
+  { date: '2026-05-18', supplier: 'Транзит', counterparty: 'ОБК', fraction: 'тюк картон', vehicle: 'Р528УМ57', transitPrice: 12.63, weight: 19740, price: 13.5, amount: Math.round(19740 * 13.5) },
+  { date: '2026-05-18', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Н872УВ32', transitPrice: 9.71, weight: 1000, price: 11.6, amount: Math.round(1000 * 11.6) },
+  { date: '2026-05-18', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'К750СС750', transitPrice: 10.67, weight: 4660, price: 12.6, amount: Math.round(4660 * 12.6) },
+  { date: '2026-05-18', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р253КУ32', transitPrice: 9.71, weight: 890, price: 11.6, amount: Math.round(890 * 11.6) },
+  { date: '2026-05-18', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р253КУ32', transitPrice: 9.71, weight: 1130, price: 11.6, amount: Math.round(1130 * 11.6) },
+  { date: '2026-05-18', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О357РТ32', transitPrice: 9.71, weight: 800, price: 11.6, amount: Math.round(800 * 11.6) },
+  { date: '2026-05-19', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Н872УВ32', transitPrice: 9.71, weight: 550, price: 11.6, amount: Math.round(550 * 11.6) },
+  { date: '2026-05-19', supplier: 'Транзит', counterparty: 'ОБК', fraction: 'тюк картон', vehicle: 'Р528УМ57', transitPrice: 12.63, weight: 20220, price: 13.5, amount: Math.round(20220 * 13.5) },
+  { date: '2026-05-19', supplier: 'Транзит', counterparty: 'ОБК', fraction: 'тюк картон', vehicle: 'Р528УМ57', transitPrice: 12.63, weight: 20800, price: 13.5, amount: Math.round(20800 * 13.5) },
+  { date: '2026-05-19', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'Р786ЕН/32', transitPrice: 10.67, weight: 8480, price: 12.6, amount: Math.round(8480 * 12.6) },
+  { date: '2026-05-19', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Н450УТ32', transitPrice: 9.71, weight: 3660, price: 11.6, amount: Math.round(3660 * 11.6) },
+  { date: '2026-05-19', supplier: 'Транзит', counterparty: 'ОБК', fraction: 'тюк картон', vehicle: 'Р528УМ57', transitPrice: 12.63, weight: 19520, price: 13.5, amount: Math.round(19520 * 13.5) },
+  { date: '2026-05-19', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Н872УВ32', transitPrice: 9.71, weight: 1680, price: 11.6, amount: Math.round(1680 * 11.6) },
+  { date: '2026-05-19', supplier: 'Транзит', counterparty: 'ОБК', fraction: 'тюк картон', vehicle: 'А426СУ57,', transitPrice: 12.63, weight: 19900, price: 13.5, amount: Math.round(19900 * 13.5) },
+  { date: '2026-05-19', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р253КУ32', transitPrice: 9.71, weight: 930, price: 11.6, amount: Math.round(930 * 11.6) },
+  { date: '2026-05-19', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'М299РТ32', transitPrice: 10.67, weight: 19520, price: 12.6, amount: Math.round(19520 * 12.6) },
+  { date: '2026-05-19', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'МАН О518ММ32, п/п ВА 5251 32', transitPrice: 10.67, weight: 19380, price: 12.6, amount: Math.round(19380 * 12.6) },
+  { date: '2026-05-19', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'Р253КУ32', transitPrice: 10.67, weight: 2230, price: 12.6, amount: Math.round(2230 * 12.6) },
+  { date: '2026-05-19', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р253КУ32', transitPrice: 9.71, weight: 940, price: 11.6, amount: Math.round(940 * 11.6) },
+  { date: '2026-05-19', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О668РХ32', transitPrice: 9.71, weight: 2680, price: 11.6, amount: Math.round(2680 * 11.6) },
+  { date: '2026-05-19', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Н872УВ32', transitPrice: 9.71, weight: 540, price: 11.6, amount: Math.round(540 * 11.6) },
+  { date: '2026-05-19', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'МАН О518ММ32, п/п ВА 5251 32', transitPrice: 10.67, weight: 9040, price: 12.6, amount: Math.round(9040 * 12.6) },
+  { date: '2026-05-19', supplier: 'Транзит', counterparty: 'Технопласт', fraction: 'тюк пп ящик', vehicle: 'Т631РВ790', transitPrice: 9.09, weight: 12038, price: 12, amount: Math.round(12038 * 12) },
+  { date: '2026-05-20', supplier: 'Транзит', counterparty: 'Россош Экопласт', fraction: 'тюк пвд', vehicle: 'Е927ТТ790', transitPrice: 32.82, weight: 13890, price: 42, amount: Math.round(13890 * 42) },
+  { date: '2026-05-20', supplier: 'Транзит', counterparty: 'ОБК', fraction: 'тюк картон', vehicle: 'Х882ВН,57', transitPrice: 12.63, weight: 19880, price: 13.5, amount: Math.round(19880 * 13.5) },
+  { date: '2026-05-20', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Н872УВ32', transitPrice: 9.71, weight: 2740, price: 11.6, amount: Math.round(2740 * 11.6) },
+  { date: '2026-05-20', supplier: 'Транзит', counterparty: 'Промсталь', fraction: 'тюк картон', vehicle: 'P447XK32', transitPrice: 10.17, weight: 17739, price: 11.75, amount: Math.round(17739 * 11.75) },
+  { date: '2026-05-20', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'МАН О518ММ32, п/п ВА 5251 32', transitPrice: 10.67, weight: 19320, price: 12.6, amount: Math.round(19320 * 12.6) },
+  { date: '2026-05-20', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О357РТ32', transitPrice: 9.71, weight: 590, price: 11.6, amount: Math.round(590 * 11.6) },
+  { date: '2026-05-20', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'Р528УМ57', transitPrice: 10.67, weight: 14340, price: 12.6, amount: Math.round(14340 * 12.6) },
+  { date: '2026-05-20', supplier: 'Транзит', counterparty: 'Рециклен', fraction: 'ч/б сельхоз.', vehicle: 'Е927ТТ790', transitPrice: 12, weight: 6700, price: 12, amount: Math.round(6700 * 12) },
+  { date: '2026-05-20', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Н872УВ32', transitPrice: 9.71, weight: 2760, price: 11.6, amount: Math.round(2760 * 11.6) },
+  { date: '2026-05-20', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'К750СС750', transitPrice: 10.67, weight: 2420, price: 12.6, amount: Math.round(2420 * 12.6) },
+  { date: '2026-05-20', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О357РТ32', transitPrice: 9.71, weight: 750, price: 11.6, amount: Math.round(750 * 11.6) },
+  { date: '2026-05-20', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р253КУ32', transitPrice: 9.71, weight: 920, price: 11.6, amount: Math.round(920 * 11.6) },
+  { date: '2026-05-20', supplier: 'Транзит', counterparty: 'Промсталь', fraction: 'тюк картон', vehicle: 'МАН О518ММ32, п/п ВА 5251 32', transitPrice: 10.17, weight: 19640, price: 11.90, amount: Math.round(19640 * 11.90) },
+  { date: '2026-05-20', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'Р253КУ32', transitPrice: 10.67, weight: 1550, price: 12.6, amount: Math.round(1550 * 12.6) },
+  { date: '2026-05-20', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р994ОА32', transitPrice: 9.71, weight: 4180, price: 11.6, amount: Math.round(4180 * 11.6) },
+  { date: '2026-05-20', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О897КМ32', transitPrice: 9.71, weight: 1100, price: 11.6, amount: Math.round(1100 * 11.6) },
+  { date: '2026-05-20', supplier: 'Транзит', counterparty: 'ОБК', fraction: 'тюк картон', vehicle: 'Р528УМ57', transitPrice: 12.63, weight: 18400, price: 13.5, amount: Math.round(18400 * 13.5) },
+  { date: '2026-05-20', supplier: 'Транзит', counterparty: 'Россош Экопласт', fraction: 'тюк биг бег 2', vehicle: 'Е927ТТ790', transitPrice: 25.7, weight: 3400, price: 33, amount: Math.round(3400 * 33) },
+  { date: '2026-05-21', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О668РХ32', transitPrice: 9.71, weight: 610, price: 11.6, amount: Math.round(610 * 11.6) },
+  { date: '2026-05-21', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О357РТ32', transitPrice: 9.71, weight: 900, price: 11.6, amount: Math.round(900 * 11.6) },
+  { date: '2026-05-21', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О668РХ32', transitPrice: 9.71, weight: 490, price: 11.6, amount: Math.round(490 * 11.6) },
+  { date: '2026-05-21', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'К985АО32', transitPrice: 9.71, weight: 3060, price: 11.6, amount: Math.round(3060 * 11.6) },
+  { date: '2026-05-21', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р288КО32', transitPrice: 9.71, weight: 1560, price: 11.6, amount: Math.round(1560 * 11.6) },
+  { date: '2026-05-21', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О957ВО32', transitPrice: 9.71, weight: 1090, price: 11.6, amount: Math.round(1090 * 11.6) },
+  { date: '2026-05-21', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'Р253КУ32', transitPrice: 10.67, weight: 1570, price: 12.6, amount: Math.round(1570 * 12.6) },
+  { date: '2026-05-21', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'К750СС750', transitPrice: 10.67, weight: 540, price: 12.6, amount: Math.round(540 * 12.6) },
+  { date: '2026-05-21', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р253КУ32', transitPrice: 9.71, weight: 1270, price: 11.6, amount: Math.round(1270 * 11.6) },
+  { date: '2026-05-21', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О668РХ32', transitPrice: 9.71, weight: 140, price: 11.6, amount: Math.round(140 * 11.6) },
+  // ===== Доп. отгрузки из «доп отгрузки.xlsx» (только новые даты), 88 шт. =====
+  // 2026-06-04
+  { date: '2026-06-04', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'О518ММ32', transitPrice: 10.67, weight: 19920, price: 11.6, amount: Math.round(19920 * 11.6) },
+  { date: '2026-06-04', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О81УК32', transitPrice: 9.71, weight: 4040, price: 10.6, amount: Math.round(4040 * 10.6) },
+  { date: '2026-06-04', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р994ОА32', transitPrice: 9.71, weight: 2600, price: 10.6, amount: Math.round(2600 * 10.6) },
+  { date: '2026-06-04', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р288КО32', transitPrice: 9.71, weight: 210, price: 10.6, amount: Math.round(210 * 10.6) },
+  { date: '2026-06-04', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О668РХ32', transitPrice: 9.71, weight: 2350, price: 10.6, amount: Math.round(2350 * 10.6) },
+  { date: '2026-06-04', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О957ВО32', transitPrice: 9.71, weight: 2330, price: 10.6, amount: Math.round(2330 * 10.6) },
+  { date: '2026-06-04', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О957ВО32', transitPrice: 9.71, weight: 1210, price: 10.6, amount: Math.round(1210 * 10.6) },
+  { date: '2026-06-04', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О668РХ32', transitPrice: 9.71, weight: 1550, price: 10.6, amount: Math.round(1550 * 10.6) },
+  { date: '2026-06-04', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р288КО32', transitPrice: 9.71, weight: 2260, price: 10.6, amount: Math.round(2260 * 10.6) },
+  { date: '2026-06-04', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О357РТ32', transitPrice: 9.71, weight: 2450, price: 10.6, amount: Math.round(2450 * 10.6) },
+  { date: '2026-06-04', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р288КО32', transitPrice: 9.71, weight: 250, price: 10.6, amount: Math.round(250 * 10.6) },
+  { date: '2026-06-04', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'О518ММ32', transitPrice: 10.67, weight: 12620, price: 11.6, amount: Math.round(12620 * 11.6) },
+  { date: '2026-06-04', supplier: 'Транзит', counterparty: 'Л-Пак', fraction: 'тюк картон', vehicle: 'Р718КО/48', transitPrice: 11.18, weight: 20600, price: 12.0, amount: Math.round(20600 * 12.0) },
+  // 2026-06-05
+  { date: '2026-06-05', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О957ВО32', transitPrice: 9.71, weight: 860, price: 10.6, amount: Math.round(860 * 10.6) },
+  { date: '2026-06-05', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О668РХ32', transitPrice: 9.71, weight: 1080, price: 10.6, amount: Math.round(1080 * 10.6) },
+  { date: '2026-06-05', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р288КО32', transitPrice: 9.71, weight: 820, price: 10.6, amount: Math.round(820 * 10.6) },
+  { date: '2026-06-05', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О357РТ32', transitPrice: 9.71, weight: 830, price: 10.6, amount: Math.round(830 * 10.6) },
+  { date: '2026-06-05', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О357РТ32', transitPrice: 9.71, weight: 1200, price: 10.6, amount: Math.round(1200 * 10.6) },
+  { date: '2026-06-05', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'К985АО32', transitPrice: 9.71, weight: 3140, price: 10.6, amount: Math.round(3140 * 10.6) },
+  { date: '2026-06-05', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О668РХ32', transitPrice: 9.71, weight: 670, price: 10.6, amount: Math.round(670 * 10.6) },
+  { date: '2026-06-05', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О957ВО32', transitPrice: 9.71, weight: 220, price: 10.6, amount: Math.round(220 * 10.6) },
+  { date: '2026-06-05', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'В226КР50', transitPrice: 9.71, weight: 4020, price: 10.6, amount: Math.round(4020 * 10.6) },
+  { date: '2026-06-05', supplier: 'Транзит', counterparty: 'ДПЛ Полимер', fraction: 'ПП ящик', vehicle: 'P184CE40', transitPrice: 10.14, weight: 11737, price: 13.0, amount: Math.round(11737 * 13.0) },
+  { date: '2026-06-05', supplier: 'Транзит', counterparty: 'ТД Бумкард', fraction: 'архив', vehicle: 'О957УН32', transitPrice: 17.94, weight: 15406, price: 19.0, amount: Math.round(15406 * 19.0) },
+  { date: '2026-06-05', supplier: 'Транзит', counterparty: 'ТД Бумкард', fraction: 'архив', vehicle: 'О957УН32', transitPrice: 17.94, weight: 1705, price: 14.0, amount: Math.round(1705 * 14.0) },
+  // 2026-06-08
+  { date: '2026-06-08', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р994ОА32', transitPrice: 9.71, weight: 3740, price: 10.6, amount: Math.round(3740 * 10.6) },
+  { date: '2026-06-08', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О668РХ32', transitPrice: 9.71, weight: 460, price: 10.6, amount: Math.round(460 * 10.6) },
+  { date: '2026-06-08', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О957ВО32', transitPrice: 9.71, weight: 1840, price: 10.6, amount: Math.round(1840 * 10.6) },
+  { date: '2026-06-08', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р288КО32', transitPrice: 9.71, weight: 870, price: 10.6, amount: Math.round(870 * 10.6) },
+  { date: '2026-06-08', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О668РХ32', transitPrice: 9.71, weight: 500, price: 10.6, amount: Math.round(500 * 10.6) },
+  { date: '2026-06-08', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О957ВО32', transitPrice: 9.71, weight: 1020, price: 10.6, amount: Math.round(1020 * 10.6) },
+  { date: '2026-06-08', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р253КУ32', transitPrice: 9.71, weight: 840, price: 10.6, amount: Math.round(840 * 10.6) },
+  { date: '2026-06-08', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Н872УВ32', transitPrice: 9.71, weight: 510, price: 10.6, amount: Math.round(510 * 10.6) },
+  { date: '2026-06-08', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'К985АО32', transitPrice: 9.71, weight: 3040, price: 10.6, amount: Math.round(3040 * 10.6) },
+  { date: '2026-06-08', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р288КО32', transitPrice: 9.71, weight: 1230, price: 10.6, amount: Math.round(1230 * 10.6) },
+  { date: '2026-06-08', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'К750СС750', transitPrice: 9.71, weight: 840, price: 10.6, amount: Math.round(840 * 10.6) },
+  { date: '2026-06-08', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'О518ММ32', transitPrice: 10.67, weight: 19960, price: 11.6, amount: Math.round(19960 * 11.6) },
+  { date: '2026-06-08', supplier: 'Транзит', counterparty: 'Л-Пак', fraction: 'тюк картон', vehicle: 'MANР718КО/48', transitPrice: 11.18, weight: 13520, price: 12.0, amount: Math.round(13520 * 12.0) },
+  { date: '2026-06-08', supplier: 'Транзит', counterparty: 'Техинвест', fraction: 'Пвд цвет', vehicle: 'К195ХА57', transitPrice: 18.58, weight: 1905, price: 24.0, amount: Math.round(1905 * 24.0) },
+  { date: '2026-06-08', supplier: 'Транзит', counterparty: 'Техинвест', fraction: 'Пвд', vehicle: 'К195ХА57', transitPrice: 32.82, weight: 1595, price: 42.0, amount: Math.round(1595 * 42.0) },
+  // 2026-06-09
+  { date: '2026-06-09', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'О518ММ32', transitPrice: 10.67, weight: 16100, price: 11.6, amount: Math.round(16100 * 11.6) },
+  { date: '2026-06-09', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р994ОА32', transitPrice: 9.71, weight: 2620, price: 10.6, amount: Math.round(2620 * 10.6) },
+  { date: '2026-06-09', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О668РХ32', transitPrice: 9.71, weight: 1480, price: 10.6, amount: Math.round(1480 * 10.6) },
+  { date: '2026-06-09', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'Р253КУ32', transitPrice: 10.67, weight: 1790, price: 11.6, amount: Math.round(1790 * 11.6) },
+  { date: '2026-06-09', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р253КУ32', transitPrice: 9.71, weight: 970, price: 10.6, amount: Math.round(970 * 10.6) },
+  { date: '2026-06-09', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Н872УВ32', transitPrice: 9.71, weight: 650, price: 10.6, amount: Math.round(650 * 10.6) },
+  { date: '2026-06-09', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р288КО32', transitPrice: 9.71, weight: 750, price: 10.6, amount: Math.round(750 * 10.6) },
+  { date: '2026-06-09', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О357РТ32', transitPrice: 9.71, weight: 690, price: 10.6, amount: Math.round(690 * 10.6) },
+  { date: '2026-06-09', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'К985АО32', transitPrice: 9.71, weight: 3160, price: 10.6, amount: Math.round(3160 * 10.6) },
+  { date: '2026-06-09', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О357РТ32', transitPrice: 9.71, weight: 660, price: 10.6, amount: Math.round(660 * 10.6) },
+  { date: '2026-06-09', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'О518ММ32', transitPrice: 10.67, weight: 14500, price: 11.6, amount: Math.round(14500 * 11.6) },
+  { date: '2026-06-09', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О668РХ32', transitPrice: 9.71, weight: 460, price: 10.6, amount: Math.round(460 * 10.6) },
+  { date: '2026-06-09', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О957ВО32', transitPrice: 9.71, weight: 780, price: 10.6, amount: Math.round(780 * 10.6) },
+  { date: '2026-06-09', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Н150ВЕ32', transitPrice: 9.71, weight: 480, price: 10.6, amount: Math.round(480 * 10.6) },
+  // 2026-06-10
+  { date: '2026-06-10', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'М299РТ32', transitPrice: 10.67, weight: 19680, price: 11.6, amount: Math.round(19680 * 11.6) },
+  { date: '2026-06-10', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р253КУ32', transitPrice: 9.71, weight: 1140, price: 10.6, amount: Math.round(1140 * 10.6) },
+  { date: '2026-06-10', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О668РХ32', transitPrice: 9.71, weight: 730, price: 10.6, amount: Math.round(730 * 10.6) },
+  { date: '2026-06-10', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О357РТ32', transitPrice: 9.71, weight: 460, price: 10.6, amount: Math.round(460 * 10.6) },
+  { date: '2026-06-10', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Н872УВ32', transitPrice: 9.71, weight: 830, price: 10.6, amount: Math.round(830 * 10.6) },
+  { date: '2026-06-10', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'К750СС750', transitPrice: 9.71, weight: 3440, price: 10.6, amount: Math.round(3440 * 10.6) },
+  { date: '2026-06-10', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Н450УТ32', transitPrice: 9.71, weight: 4520, price: 10.6, amount: Math.round(4520 * 10.6) },
+  { date: '2026-06-10', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О081УК32', transitPrice: 9.71, weight: 4080, price: 10.6, amount: Math.round(4080 * 10.6) },
+  // 2026-06-11
+  { date: '2026-06-11', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'Р579КН32', transitPrice: 10.67, weight: 5820, price: 11.6, amount: Math.round(5820 * 11.6) },
+  { date: '2026-06-11', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'О518ММ32', transitPrice: 10.67, weight: 14660, price: 11.6, amount: Math.round(14660 * 11.6) },
+  { date: '2026-06-11', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'Р994АО32', transitPrice: 10.67, weight: 2860, price: 11.6, amount: Math.round(2860 * 11.6) },
+  { date: '2026-06-11', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О81УК32', transitPrice: 9.71, weight: 4740, price: 10.6, amount: Math.round(4740 * 10.6) },
+  { date: '2026-06-11', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'Р253КУ32', transitPrice: 10.67, weight: 1880, price: 11.6, amount: Math.round(1880 * 11.6) },
+  { date: '2026-06-11', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О208ХВ32', transitPrice: 9.71, weight: 710, price: 10.6, amount: Math.round(710 * 10.6) },
+  { date: '2026-06-11', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О668РХ32', transitPrice: 9.71, weight: 340, price: 10.6, amount: Math.round(340 * 10.6) },
+  { date: '2026-06-11', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'Н348ВЕ32', transitPrice: 10.67, weight: 9580, price: 11.6, amount: Math.round(9580 * 11.6) },
+  { date: '2026-06-11', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Н780СО32', transitPrice: 9.71, weight: 2420, price: 10.6, amount: Math.round(2420 * 10.6) },
+  { date: '2026-06-11', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О357РТ32', transitPrice: 9.71, weight: 780, price: 10.6, amount: Math.round(780 * 10.6) },
+  { date: '2026-06-11', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О957ВО32', transitPrice: 9.71, weight: 1540, price: 10.6, amount: Math.round(1540 * 10.6) },
+  { date: '2026-06-11', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р253КУ32', transitPrice: 9.71, weight: 1240, price: 10.6, amount: Math.round(1240 * 10.6) },
+  { date: '2026-06-11', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Н872УВ32', transitPrice: 9.71, weight: 550, price: 10.6, amount: Math.round(550 * 10.6) },
+  { date: '2026-06-11', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'О668РХ32', transitPrice: 10.67, weight: 2210, price: 11.6, amount: Math.round(2210 * 11.6) },
+  { date: '2026-06-11', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О957ВО32', transitPrice: 9.71, weight: 420, price: 10.6, amount: Math.round(420 * 10.6) },
+  { date: '2026-06-11', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'К985АО32', transitPrice: 9.71, weight: 3040, price: 10.6, amount: Math.round(3040 * 10.6) },
+  { date: '2026-06-11', supplier: 'Транзит', counterparty: 'Промсталь', fraction: 'тюк картон', vehicle: 'А709МВ57', transitPrice: 10.17, weight: 19121, price: 10.75, amount: Math.round(19121 * 10.75) },
+  // 2026-06-15
+  { date: '2026-06-15', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'Р253КУ32', transitPrice: 10.67, weight: 1810, price: 11.6, amount: Math.round(1810 * 11.6) },
+  { date: '2026-06-15', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'Р253КУ32', transitPrice: 10.67, weight: 1660, price: 11.6, amount: Math.round(1660 * 11.6) },
+  { date: '2026-06-15', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р253КУ32', transitPrice: 9.71, weight: 1090, price: 10.6, amount: Math.round(1090 * 10.6) },
+  { date: '2026-06-15', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О668РХ32', transitPrice: 9.71, weight: 780, price: 10.6, amount: Math.round(780 * 10.6) },
+  { date: '2026-06-15', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'К985АО32', transitPrice: 9.71, weight: 3380, price: 10.6, amount: Math.round(3380 * 10.6) },
+  { date: '2026-06-15', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О668РХ32', transitPrice: 9.71, weight: 820, price: 10.6, amount: Math.round(820 * 10.6) },
+  { date: '2026-06-15', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Н872УВ32', transitPrice: 9.71, weight: 850, price: 10.6, amount: Math.round(850 * 10.6) },
+  { date: '2026-06-15', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'А709МВ57', transitPrice: 10.67, weight: 8480, price: 11.6, amount: Math.round(8480 * 11.6) },
+  { date: '2026-06-15', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'К750СС750', transitPrice: 9.71, weight: 2580, price: 10.6, amount: Math.round(2580 * 10.6) },
+  // Акты 17.06 (ББФ, МС-6Б). Цены из прайса: мал.кипы=картон 10.6; МС-6Б база=тюк картон 11.6
+  { date: '2026-06-17', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'акт 2628', transitPrice: 10.67, weight: 19460, price: 11.6, amount: Math.round(19460 * 11.6) },
+  { date: '2026-06-17', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'акт 2633', transitPrice: 10.67, weight: 19540, price: 11.6, amount: Math.round(19540 * 11.6) },
+  { date: '2026-06-17', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'акт 2632', transitPrice: 10.67, weight: 2200,  price: 11.6, amount: Math.round(2200 * 11.6) },
+  { date: '2026-06-17', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'акт 2627', transitPrice: 10.67, weight: 2190,  price: 11.6, amount: Math.round(2190 * 11.6) },
+  { date: '2026-06-17', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2621', transitPrice: 9.71, weight: 3740,  price: 10.6, amount: Math.round(3740 * 10.6) },
+  { date: '2026-06-17', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2629', transitPrice: 9.71, weight: 2080,  price: 10.6, amount: Math.round(2080 * 10.6) },
+  { date: '2026-06-17', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2626', transitPrice: 9.71, weight: 880,   price: 10.6, amount: Math.round(880 * 10.6) },
+  { date: '2026-06-17', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2631', transitPrice: 9.71, weight: 660,   price: 10.6, amount: Math.round(660 * 10.6) },
+  { date: '2026-06-17', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2622', transitPrice: 9.71, weight: 520,   price: 10.6, amount: Math.round(520 * 10.6) },
+  // Акты стрейч (цена продажи с НДС)
+  { date: '2026-06-16', supplier: 'Транзит', counterparty: 'Ресайкл Полимер Групп', fraction: 'стрейч', vehicle: 'акт Ресайкл', transitPrice: 26.63, weight: 15445, price: 34, amount: Math.round(15445 * 34) },
+  { date: '2026-06-17', supplier: 'Транзит', counterparty: 'Техинвест',             fraction: 'стрейч', vehicle: 'акт стрейч',  transitPrice: 27.63, weight: 5600,  price: 35, amount: Math.round(5600 * 35) },
+  // Акты 18.06 (ББФ). Цена из прайса: тюк картон 11.6 (закупка 10.67), картон 10.6 (закупка 9.71). В исходном файле стояло 14.6 — ошибка
+  { date: '2026-06-18', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'акт 2664', transitPrice: 10.67, weight: 17300, price: 11.6, amount: Math.round(17300 * 11.6) },
+  { date: '2026-06-18', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'акт 2663', transitPrice: 10.67, weight: 17960, price: 11.6, amount: Math.round(17960 * 11.6) },
+  { date: '2026-06-18', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'акт 2662', transitPrice: 10.67, weight: 19969, price: 11.6, amount: Math.round(19969 * 11.6) },
+  { date: '2026-06-18', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'акт 2654', transitPrice: 10.67, weight: 18360, price: 11.6, amount: Math.round(18360 * 11.6) },
+  { date: '2026-06-18', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'акт 2646', transitPrice: 10.67, weight: 14660, price: 11.6, amount: Math.round(14660 * 11.6) },
+  { date: '2026-06-18', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'акт 2648', transitPrice: 10.67, weight: 8180,  price: 11.6, amount: Math.round(8180 * 11.6) },
+  { date: '2026-06-18', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'акт 2660', transitPrice: 10.67, weight: 670,   price: 11.6, amount: Math.round(670 * 11.6) },
+  { date: '2026-06-18', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'акт 2655', transitPrice: 10.67, weight: 1740,  price: 11.6, amount: Math.round(1740 * 11.6) },
+  { date: '2026-06-18', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'акт 2643', transitPrice: 10.67, weight: 1530,  price: 11.6, amount: Math.round(1530 * 11.6) },
+  { date: '2026-06-18', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2656', transitPrice: 9.71, weight: 500,  price: 10.6, amount: Math.round(500 * 10.6) },
+  { date: '2026-06-18', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2642', transitPrice: 9.71, weight: 320,  price: 10.6, amount: Math.round(320 * 10.6) },
+  { date: '2026-06-18', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2661', transitPrice: 9.71, weight: 3080, price: 10.6, amount: Math.round(3080 * 10.6) },
+  { date: '2026-06-18', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2657', transitPrice: 9.71, weight: 780,  price: 10.6, amount: Math.round(780 * 10.6) },
+  { date: '2026-06-18', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2653', transitPrice: 9.71, weight: 2660, price: 10.6, amount: Math.round(2660 * 10.6) },
+  { date: '2026-06-18', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2649', transitPrice: 9.71, weight: 970,  price: 10.6, amount: Math.round(970 * 10.6) },
+  { date: '2026-06-18', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2647', transitPrice: 9.71, weight: 3580, price: 10.6, amount: Math.round(3580 * 10.6) },
+  { date: '2026-06-18', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2644', transitPrice: 9.71, weight: 1240, price: 10.6, amount: Math.round(1240 * 10.6) },
+  { date: '2026-06-18', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2640', transitPrice: 9.71, weight: 1050, price: 10.6, amount: Math.round(1050 * 10.6) },
+  { date: '2026-06-18', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2638', transitPrice: 9.71, weight: 2620, price: 10.6, amount: Math.round(2620 * 10.6) },
+  { date: '2026-06-18', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2636', transitPrice: 9.71, weight: 2320, price: 10.6, amount: Math.round(2320 * 10.6) },
+  // Промсталь → ББФ (закупка от Промсталя 10.75, продажа ББФ 11.6)
+  { date: '2026-06-18', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'акт 2639', transitPrice: 10.75, weight: 19009, price: 11.6, amount: Math.round(19009 * 11.6) },
+  // Создатель — спанбонд (датирован 17.06)
+  { date: '2026-06-17', supplier: 'Транзит', counterparty: 'Создатель', fraction: 'спанбонд', vehicle: 'акт Создатель', transitPrice: 22, weight: 5105, price: 45, amount: Math.round(5105 * 45) },
+  // Акты 19.06 (ББФ, Scan3221). МС-5Б база/тех.обрезь = тюк картон 11.6 (закупка 10.67); мал.кипы = картон 10.6 (закупка 9.71)
+  { date: '2026-06-19', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'акт 2668', transitPrice: 10.67, weight: 1930,  price: 11.6, amount: Math.round(1930 * 11.6) },
+  { date: '2026-06-19', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'акт 2674', transitPrice: 10.67, weight: 13200, price: 11.6, amount: Math.round(13200 * 11.6) },
+  { date: '2026-06-19', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'акт 2677', transitPrice: 10.67, weight: 1750,  price: 11.6, amount: Math.round(1750 * 11.6) },
+  { date: '2026-06-19', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'акт 2680', transitPrice: 10.67, weight: 1480,  price: 11.6, amount: Math.round(1480 * 11.6) },
+  { date: '2026-06-19', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'акт 2683', transitPrice: 10.67, weight: 13120, price: 11.6, amount: Math.round(13120 * 11.6) },
+  { date: '2026-06-19', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2670', transitPrice: 9.71, weight: 460,  price: 10.6, amount: Math.round(460 * 10.6) },
+  { date: '2026-06-19', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2671', transitPrice: 9.71, weight: 560,  price: 10.6, amount: Math.round(560 * 10.6) },
+  { date: '2026-06-19', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2673', transitPrice: 9.71, weight: 1090, price: 10.6, amount: Math.round(1090 * 10.6) },
+  { date: '2026-06-19', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2681', transitPrice: 9.71, weight: 720,  price: 10.6, amount: Math.round(720 * 10.6) },
+  // Акты 22.06 (ББФ, CCF_000289). МС-5Б база/тех.обрезь = тюк картон 11.6 (закупка 10.67); мал.кипы = картон 10.6 (закупка 9.71)
+  { date: '2026-06-22', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'акт 2690', transitPrice: 10.67, weight: 4760,  price: 11.6, amount: Math.round(4760 * 11.6) },
+  { date: '2026-06-22', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'акт 2696', transitPrice: 10.67, weight: 2680,  price: 11.6, amount: Math.round(2680 * 11.6) },
+  { date: '2026-06-22', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'акт 2700', transitPrice: 10.67, weight: 2100,  price: 11.6, amount: Math.round(2100 * 11.6) },
+  { date: '2026-06-22', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'акт 2704', transitPrice: 10.67, weight: 12980, price: 11.6, amount: Math.round(12980 * 11.6) },
+  { date: '2026-06-22', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2688', transitPrice: 9.71, weight: 2500, price: 10.6, amount: Math.round(2500 * 10.6) },
+  { date: '2026-06-22', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2689', transitPrice: 9.71, weight: 3180, price: 10.6, amount: Math.round(3180 * 10.6) },
+  { date: '2026-06-22', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2691', transitPrice: 9.71, weight: 620,  price: 10.6, amount: Math.round(620 * 10.6) },
+  { date: '2026-06-22', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2693', transitPrice: 9.71, weight: 860,  price: 10.6, amount: Math.round(860 * 10.6) },
+  { date: '2026-06-22', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2698', transitPrice: 9.71, weight: 3680, price: 10.6, amount: Math.round(3680 * 10.6) },
+  { date: '2026-06-22', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2699', transitPrice: 9.71, weight: 1420, price: 10.6, amount: Math.round(1420 * 10.6) },
+  { date: '2026-06-22', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2701', transitPrice: 9.71, weight: 470,  price: 10.6, amount: Math.round(470 * 10.6) },
+  { date: '2026-06-22', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2702', transitPrice: 9.71, weight: 3000, price: 10.6, amount: Math.round(3000 * 10.6) },
+  // Акты 23.06 (ББФ, Scan3238). МС-5Б база = тюк картон 11.6 (закупка 10.67); мал.кипы = картон 10.6 (закупка 9.71)
+  { date: '2026-06-23', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'акт 2725', transitPrice: 10.67, weight: 17500, price: 11.6, amount: Math.round(17500 * 11.6) },
+  { date: '2026-06-23', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'акт 2711', transitPrice: 10.67, weight: 950,   price: 11.6, amount: Math.round(950 * 11.6) },
+  { date: '2026-06-23', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'акт 2712', transitPrice: 10.67, weight: 8480,  price: 11.6, amount: Math.round(8480 * 11.6) },
+  { date: '2026-06-23', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2722', transitPrice: 9.71, weight: 590,  price: 10.6, amount: Math.round(590 * 10.6) },
+  { date: '2026-06-23', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2721', transitPrice: 9.71, weight: 920,  price: 10.6, amount: Math.round(920 * 10.6) },
+  { date: '2026-06-23', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2720', transitPrice: 9.71, weight: 630,  price: 10.6, amount: Math.round(630 * 10.6) },
+  { date: '2026-06-23', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2719', transitPrice: 9.71, weight: 2780, price: 10.6, amount: Math.round(2780 * 10.6) },
+  { date: '2026-06-23', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2716', transitPrice: 9.71, weight: 1160, price: 10.6, amount: Math.round(1160 * 10.6) },
+  { date: '2026-06-23', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2715', transitPrice: 9.71, weight: 3260, price: 10.6, amount: Math.round(3260 * 10.6) },
+  { date: '2026-06-23', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2714', transitPrice: 9.71, weight: 380,  price: 10.6, amount: Math.round(380 * 10.6) },
+  { date: '2026-06-23', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2713', transitPrice: 9.71, weight: 1030, price: 10.6, amount: Math.round(1030 * 10.6) },
+  { date: '2026-06-23', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2710', transitPrice: 9.71, weight: 630,  price: 10.6, amount: Math.round(630 * 10.6) },
+  { date: '2026-06-23', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2709', transitPrice: 9.71, weight: 810,  price: 10.6, amount: Math.round(810 * 10.6) },
+  // Акты ББФ 24.06 (мал. кипы → тюк картон 11.6; навалом/тех.обрезь → картон 10.6)
+  { date: '2026-06-24', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'акт 2726', transitPrice: 10.67, weight: 4820,  price: 11.6, amount: Math.round(4820 * 11.6) },
+  { date: '2026-06-24', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'акт 2735', transitPrice: 10.67, weight: 1060,  price: 11.6, amount: Math.round(1060 * 11.6) },
+  { date: '2026-06-24', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'акт 2736', transitPrice: 10.67, weight: 1490,  price: 11.6, amount: Math.round(1490 * 11.6) },
+  { date: '2026-06-24', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'акт 2737', transitPrice: 10.67, weight: 2440,  price: 11.6, amount: Math.round(2440 * 11.6) },
+  { date: '2026-06-24', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'акт 2738', transitPrice: 10.67, weight: 710,   price: 11.6, amount: Math.round(710 * 11.6) },
+  { date: '2026-06-24', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'акт 2746', transitPrice: 10.67, weight: 2840,  price: 11.6, amount: Math.round(2840 * 11.6) },
+  { date: '2026-06-24', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'акт 2749', transitPrice: 10.67, weight: 930,   price: 11.6, amount: Math.round(930 * 11.6) },
+  { date: '2026-06-24', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'акт 2751', transitPrice: 10.67, weight: 1720,  price: 11.6, amount: Math.round(1720 * 11.6) },
+  { date: '2026-06-24', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2740', transitPrice: 9.71, weight: 1950,  price: 10.6, amount: Math.round(1950 * 10.6) },
+  { date: '2026-06-24', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2741', transitPrice: 9.71, weight: 15700, price: 10.6, amount: Math.round(15700 * 10.6) },
+  { date: '2026-06-24', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2750', transitPrice: 9.71, weight: 16864, price: 10.6, amount: Math.round(16864 * 10.6) },
+  // Продажа Промсталь 24.06 (акт 2733, цена без НДС)
+  { date: '2026-06-24', supplier: 'Транзит', counterparty: 'Промсталь', fraction: 'тюк картон', vehicle: 'О706ТА32', transitPrice: 10.17, weight: 19121, price: 10.75, amount: Math.round(19121 * 10.75) },
+  // Продажа Россош Экопласт 23.06 (цена с НДС)
+  { date: '2026-06-23', supplier: 'Транзит', counterparty: 'Россош Экопласт', fraction: 'ПВД',    vehicle: 'продажа Россош', transitPrice: 0, weight: 15710, price: 42, amount: Math.round(15710 * 42) },
+  { date: '2026-06-23', supplier: 'Транзит', counterparty: 'Россош Экопласт', fraction: 'стрейч', vehicle: 'продажа Россош', transitPrice: 0, weight: 1549,  price: 34, amount: Math.round(1549 * 34) },
 ]
 
 function fmt(n: number, decimals = 2) {
@@ -268,9 +801,11 @@ function TextCell({ value, onChange, placeholder = '' }: {
 
 // ════════════════════════════════════════════════════════════
 export default function OfficePage() {
-  const [tab, setTab] = useState<'prices' | 'shipments' | 'report'>('prices')
-  const [bankTx, setBankTx] = useState<{ counterparty: string; credit: number; debit: number; date: string; purpose: string }[]>([])
+  const [tab, setTab] = useState<'prices' | 'shipments' | 'report' | 'buyers' | 'suppliers'>('prices')
+  const [bankTx, setBankTx] = useState<{ counterparty: string; inn: string; credit: number; debit: number; date: string; purpose: string }[]>([])
   const [reportBuyer, setReportBuyer] = useState<string | null>(null)
+  // Долги из ежедневного Excel-отчёта (scripts/build_debt_xlsx.py → public/daily-report.json)
+  const [dailyReport, setDailyReport] = useState<DailyReport | null>(null)
   const [rows, setRows] = useState<PricingRow[]>([])
   const [shipments, setShipments] = useState<Shipment[]>([])
   const [shipForm, setShipForm] = useState(emptyShipment())
@@ -279,6 +814,20 @@ export default function OfficePage() {
   const [shipDateFrom, setShipDateFrom] = useState('')
   const [shipDateTo, setShipDateTo] = useState('')
   const [shipVehicle, setShipVehicle] = useState('')
+  const [offsets, setOffsets] = useState<Offset[]>([])
+  const [offsetForm, setOffsetForm] = useState<{ buyer: string; date: string; amount: number; note: string }>(
+    { buyer: '', date: new Date().toISOString().slice(0, 10), amount: 0, note: '' })
+
+  function addOffset() {
+    if (!offsetForm.buyer || !offsetForm.amount || !offsetForm.date) return
+    const next = [...offsets, { ...offsetForm, id: crypto.randomUUID() }]
+    setOffsets(next); save(LS_OFFSETS, next)
+    setOffsetForm({ ...offsetForm, amount: 0, note: '' })
+  }
+  function delOffset(id: string) {
+    const next = offsets.filter(o => o.id !== id)
+    setOffsets(next); save(LS_OFFSETS, next)
+  }
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
@@ -289,6 +838,13 @@ export default function OfficePage() {
       if (params.get('reset') === '1') {
         window.history.replaceState({}, '', '/office')
       }
+    } else if (localStorage.getItem('pricing-version') !== PRICING_VERSION) {
+      // Один раз при бампе версии добавляем новые строки из дефолта (правки сохраняются)
+      const have = new Set(pricing.map(r => `${r.buyer.toLowerCase()}|${r.product.toLowerCase()}`))
+      const missing = importPricingCSV(DEFAULT_PRICING_TSV)
+        .filter(d => !have.has(`${d.buyer.toLowerCase()}|${d.product.toLowerCase()}`))
+      if (missing.length) { pricing = [...pricing, ...missing]; save(LS_PRICING, pricing) }
+      localStorage.setItem('pricing-version', PRICING_VERSION)
     }
     setRows(pricing)
     let shipments = load<Shipment[]>(LS_SHIPMENTS, [])
@@ -296,8 +852,27 @@ export default function OfficePage() {
       shipments = DEFAULT_SHIPMENTS.map(s => ({ ...s, id: crypto.randomUUID() }))
       save(LS_SHIPMENTS, shipments)
       if (params.get('loadShipments') === '1') window.history.replaceState({}, '', '/office')
+    } else if (localStorage.getItem('shipments-version') !== SHIPMENTS_VERSION) {
+      // Один раз при бампе версии добавляем новые отгрузки из дефолта (ручные правки сохраняются)
+      const skey = (s: { date: string; counterparty: string; fraction: string; vehicle: string }) =>
+        `${s.date}|${s.counterparty}|${s.fraction}|${s.vehicle}`
+      const have = new Set(shipments.map(skey))
+      const missing = DEFAULT_SHIPMENTS.filter(d => !have.has(skey(d))).map(s => ({ ...s, id: crypto.randomUUID() }))
+      if (missing.length) { shipments = [...shipments, ...missing]; save(LS_SHIPMENTS, shipments) }
+      localStorage.setItem('shipments-version', SHIPMENTS_VERSION)
     }
     setShipments(shipments)
+    const tabParam = params.get('tab')
+    if (tabParam && ['prices', 'shipments', 'report', 'buyers', 'suppliers'].includes(tabParam)) {
+      setTab(tabParam as 'prices' | 'shipments' | 'report' | 'buyers' | 'suppliers')
+    }
+    setOffsets(load<Offset[]>(LS_OFFSETS, []))
+
+    // Подтягиваем долги из ежедневного отчёта (public/daily-report.json)
+    fetch('/daily-report.json', { cache: 'no-store' })
+      .then(r => (r.ok ? r.json() : null))
+      .then((d: DailyReport | null) => { if (d) setDailyReport(d) })
+      .catch(() => {})
 
     // Загружаем банковские транзакции для отчёта
     fetch('/api/bank')
@@ -306,8 +881,9 @@ export default function OfficePage() {
         const dirs: Record<string, string> = (() => {
           try { return JSON.parse(localStorage.getItem('bank-directions') || '{}') } catch { return {} }
         })()
-        setBankTx((d.transactions || []).map((t: { counterparty: string; credit: number; debit: number; id: string; date: string; purpose: string }) => ({
+        setBankTx((d.transactions || []).map((t: { counterparty: string; counterpartyInn: string; credit: number; debit: number; id: string; date: string; purpose: string }) => ({
           counterparty: t.counterparty,
+          inn: t.counterpartyInn,
           credit: t.credit,
           debit: t.debit,
           date: t.date,
@@ -331,6 +907,32 @@ export default function OfficePage() {
   function deleteRow(id: string) {
     const next = rows.filter(r => r.id !== id)
     setRows(next); save(LS_PRICING, next)
+  }
+
+  // Пересчёт всего прайса: Цена транзита = Цена комбинат ÷ (1+НДС%) × (1−Прибыль%) − Расходы
+  // Финансовая стоимость отсрочки: 36% годовых / 365 × дни отсрочки покупателя.
+  // Дни берём из справочника (предоплата/нет в справочнике → 0%).
+  const DEFER_ANNUAL_RATE = 36
+  function deferPct(buyer: string): number {
+    const b = findBuyer(buyer)
+    if (!b || b.paymentDays == null) return 0
+    return DEFER_ANNUAL_RATE / 365 * b.paymentDays
+  }
+
+  // Цена транзита «факт оплаты» (без стоимости отсрочки) — к ней привязаны отгрузки
+  function transitFact(r: PricingRow): number {
+    const base = r.factoryPrice / (1 + (r.vatRate || 0) / 100)
+    return base * (1 - (r.profit || 0) / 100) - (r.expenses || 0)
+  }
+  // Цена транзита «постоплата» = факт с вычетом стоимости отсрочки покупателя
+  function transitPostpaid(r: PricingRow): number {
+    return (r.transitPrice || 0) * (1 - deferPct(r.buyer) / 100)
+  }
+
+  function recalcPrices() {
+    const next = rows.map(r => ({ ...r, transitPrice: Math.round(transitFact(r) * 100) / 100 }))
+    setRows(next); save(LS_PRICING, next)
+    setImportMsg(`Пересчитан транзит: ${next.length} строк`)
   }
 
   // ── shipment helpers ─────────────────────────────────────
@@ -359,13 +961,13 @@ export default function OfficePage() {
     if (shipDateTo && s.date > shipDateTo) return false
     if (shipVehicle && s.vehicle !== shipVehicle) return false
     return true
-  })
+  }).sort((a, b) => b.date.localeCompare(a.date))   // новые сверху
   const vehicles = [...new Set(shipments.map(s => s.vehicle).filter(Boolean))]
   const totalWeight = filteredShipments.reduce((s, r) => s + r.weight, 0)
   const totalAmount = filteredShipments.reduce((s, r) => s + r.amount, 0)
 
-  // Нормализация ключей: lowercase + убираем дефисы/пробелы
-  function normKey(s: string) { return s.toLowerCase().replace(/[-\s]+/g, '') }
+  // Нормализация ключей: lowercase + Ё→Е + убираем дефисы/пробелы
+  function normKey(s: string) { return s.toLowerCase().replace(/ё/g, 'е').replace(/[-\s]+/g, '') }
 
   // Карты из прайса: НДС и расходы по "контрагент|фракция"
   const vatMap: Record<string, number> = {}
@@ -440,15 +1042,16 @@ export default function OfficePage() {
           <div className="flex gap-4">
             <Link href="/office/calendar" className="text-sm text-blue-500 hover:text-blue-700">Платёжный календарь →</Link>
             <Link href="/office/dynamics" className="text-sm text-blue-500 hover:text-blue-700">Динамика →</Link>
+            <Link href="/office/price-analytics" className="text-sm text-blue-500 hover:text-blue-700">Аналитика цен →</Link>
           </div>
         </div>
 
         <div className="flex gap-1 bg-gray-200 rounded-xl p-1 w-fit mb-6">
-          {(['prices', 'shipments', 'report'] as const).map(t => (
+          {(['prices', 'shipments', 'report', 'buyers', 'suppliers'] as const).map(t => (
             <button key={t} onClick={() => setTab(t)}
               className={`px-5 py-2 rounded-lg text-sm font-medium transition-colors
                 ${tab === t ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>
-              {t === 'prices' ? 'Цены отгрузок' : t === 'shipments' ? 'Отгрузки' : 'Отчёт по покупателям'}
+              {t === 'prices' ? 'Цены отгрузок' : t === 'shipments' ? 'Отгрузки' : t === 'report' ? 'Отчёт по покупателям' : t === 'buyers' ? 'Покупатели' : 'Поставщики'}
             </button>
           ))}
         </div>
@@ -459,7 +1062,7 @@ export default function OfficePage() {
             <table className="w-full text-sm border-collapse">
               <thead>
                 <tr className="bg-gray-50 border-b border-gray-200">
-                  {['Покупатель','Наименование товара','Цена комбинат,\nс НДС (тюк)','Динамика','Цена\nтранзита','Ставка\nНДС','Внимание','Прибыль','Расходы','Комментарий',''].map((h, i) => (
+                  {['Покупатель','Наименование товара','Цена комбинат,\nс НДС (тюк)','Динамика','Транзит\nфакт','Транзит\nпостоплата','Ставка\nНДС','Внимание','Прибыль','Отсрочка\n%','Расходы','Комментарий',''].map((h, i) => (
                     <th key={i} className="px-3 py-2.5 text-xs text-gray-400 font-medium uppercase tracking-wide text-left whitespace-pre-line border-r border-gray-100 last:border-0">
                       {h}
                     </th>
@@ -468,7 +1071,7 @@ export default function OfficePage() {
               </thead>
               <tbody>
                 {rows.length === 0 && (
-                  <tr><td colSpan={10} className="px-4 py-10 text-center text-gray-300 text-sm">Нет строк — нажмите «+ Добавить»</td></tr>
+                  <tr><td colSpan={13} className="px-4 py-10 text-center text-gray-300 text-sm">Нет строк — нажмите «+ Добавить»</td></tr>
                 )}
                 {rows.map((r, i) => (
                   <tr key={r.id} className={`border-b border-gray-100 hover:bg-gray-50 ${i % 2 === 0 ? '' : 'bg-gray-50/40'}`}>
@@ -490,6 +1093,9 @@ export default function OfficePage() {
                     <td className="px-2 py-1 border-r border-gray-100 min-w-[90px]">
                       <NumCell value={r.transitPrice} onChange={v => updateRow(r.id, { transitPrice: v })} />
                     </td>
+                    <td className="px-2 py-1 border-r border-gray-100 min-w-[90px] text-sm text-indigo-600" title="Транзит факт × (1 − Отсрочка%)">
+                      {r.transitPrice ? (Math.round(transitPostpaid(r) * 100) / 100).toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—'}
+                    </td>
                     <td className="px-2 py-1 border-r border-gray-100 min-w-[80px]">
                       <div className="flex items-center gap-0.5">
                         <NumCell value={r.vatRate} onChange={v => updateRow(r.id, { vatRate: v })} />
@@ -501,6 +1107,17 @@ export default function OfficePage() {
                     </td>
                     <td className="px-2 py-1 border-r border-gray-100 min-w-[80px]">
                       <NumCell value={r.profit} onChange={v => updateRow(r.id, { profit: v })} className="text-green-600" />
+                    </td>
+                    <td className="px-2 py-1 border-r border-gray-100 min-w-[90px] text-xs">
+                      {(() => {
+                        const b = findBuyer(r.buyer)
+                        if (!b) return <span className="text-gray-300">—</span>
+                        if (b.paymentDays == null) return <span className="text-gray-400">предоплата</span>
+                        const pct = DEFER_ANNUAL_RATE / 365 * b.paymentDays
+                        return <span className="text-amber-600" title={`${DEFER_ANNUAL_RATE}% / 365 × ${b.paymentDays} дн`}>
+                          {pct.toFixed(2)}% <span className="text-gray-300">({b.paymentDays}д)</span>
+                        </span>
+                      })()}
                     </td>
                     <td className="px-2 py-1 border-r border-gray-100 min-w-[80px]">
                       <NumCell value={r.expenses} onChange={v => updateRow(r.id, { expenses: v })} />
@@ -523,6 +1140,11 @@ export default function OfficePage() {
               <button onClick={() => importRef.current?.click()}
                 className="text-sm text-gray-500 hover:text-gray-700 font-medium flex items-center gap-1.5 border border-gray-200 rounded-lg px-3 py-1.5 hover:bg-gray-50 transition-colors">
                 Импорт CSV
+              </button>
+              <button onClick={recalcPrices}
+                className="text-sm text-white bg-gray-900 hover:bg-gray-700 font-medium rounded-lg px-3 py-1.5 transition-colors"
+                title="Транзит факт = Цена комбинат ÷ (1+НДС%) × (1−Прибыль%) − Расходы. Постоплата = Транзит факт × (1−Отсрочка%)">
+                Пересчитать транзит
               </button>
               <input ref={importRef} type="file" accept=".csv,.txt" className="hidden"
                 onChange={e => {
@@ -786,36 +1408,134 @@ export default function OfficePage() {
           }
           const buyers = Object.keys(shipByBuyer)
 
-          // Поступления из банка по контрагенту (только с 25.05.2026)
+          // Справочный покупатель и его ИНН для каждого контрагента-отгрузки
+          const buyerInn: Record<string, string> = {}
+          const buyerRegInn: Record<string, string> = {}   // имя-отгрузки -> ИНН справочника
+          for (const b of buyers) {
+            const dir = findBuyer(b)
+            if (dir?.inn) { buyerInn[b] = dir.inn; buyerRegInn[b] = dir.inn }
+          }
+
+          // Поступления из банка по покупателю (только с 25.05.2026).
+          // Матчинг: ИНН первичен (на весь справочник BUYERS), название — запасной.
+          // Покупатели, у кого есть только поступление (без отгрузки), тоже попадают в отчёт.
           const REPORT_DATE_FROM = '2026-05-25'
           const bankByBuyer: Record<string, number> = {}
           const bankRowsByBuyer: Record<string, typeof bankTx> = {}
+          const extraBuyers = new Set<string>()   // покупатели только с поступлением
           for (const tx of bankTx) {
             if (tx.date < REPORT_DATE_FROM) continue
-            const txNorm = normKey(tx.counterparty)
-            const matched = buyers.find(b => normKey(b) === txNorm || txNorm.includes(normKey(b)) || normKey(b).includes(txNorm))
-            if (matched && tx.credit > 0) {
-              bankByBuyer[matched] = (bankByBuyer[matched] || 0) + tx.credit
-              bankRowsByBuyer[matched] = [...(bankRowsByBuyer[matched] || []), tx]
+            if (tx.credit <= 0) continue
+            let key: string | null = null
+            // 1) по ИНН на весь справочник — самый надёжный
+            const regByInn = tx.inn ? BUYERS.find(b => b.inn && b.inn === tx.inn) : undefined
+            if (regByInn) {
+              // привязать к строке-отгрузке того же покупателя, иначе — отдельная строка
+              key = buyers.find(b => buyerRegInn[b] === regByInn.inn) || regByInn.name
+            } else {
+              // 2) по названию среди отгрузок
+              const txNorm = normKey(tx.counterparty)
+              key = buyers.find(b => { const bn = normKey(b); return bn === txNorm || txNorm.includes(bn) || bn.includes(txNorm) }) || null
+              // 3) по названию в справочнике (покупатель только с поступлением)
+              if (!key) { const reg = findBuyer(tx.counterparty); if (reg) key = reg.name }
+            }
+            if (key) {
+              if (!buyers.includes(key)) extraBuyers.add(key)
+              bankByBuyer[key] = (bankByBuyer[key] || 0) + tx.credit
+              bankRowsByBuyer[key] = [...(bankRowsByBuyer[key] || []), tx]
             }
           }
 
-          const allBuyers = [...new Set([...buyers])].sort()
+          // Взаимозачёты по покупателю (отдельный вид закрытия долга, без банка)
+          const offsetByBuyer: Record<string, number> = {}
+          const offsetRowsByBuyer: Record<string, Offset[]> = {}
+          for (const o of offsets) {
+            offsetByBuyer[o.buyer] = (offsetByBuyer[o.buyer] || 0) + o.amount
+            offsetRowsByBuyer[o.buyer] = [...(offsetRowsByBuyer[o.buyer] || []), o]
+          }
+
+          const allBuyers = [...new Set([...buyers, ...extraBuyers, ...Object.keys(offsetByBuyer)])].sort()
           const totShip = allBuyers.reduce((s, b) => s + (shipByBuyer[b] || 0), 0)
           const totBank = allBuyers.reduce((s, b) => s + (bankByBuyer[b] || 0), 0)
-          const totSaldo = totShip - totBank
+          const totOffset = allBuyers.reduce((s, b) => s + (offsetByBuyer[b] || 0), 0)
 
           const fmtDate = (iso: string) => { const [y,m,d] = iso.split('-'); return `${d}.${m}.${y}` }
 
+          const money = (n: number) => Math.round(n).toLocaleString('ru-RU') + ' ₽'
+          // Выравнивание сальдо по ежедневному отчёту: долг берём из daily-report.json
+          const reportDebt: Record<string, number> = {}
+          if (dailyReport) for (const a of dailyReport.active) reportDebt[normKey(a.buyer)] = a.debt
+          const reportSaldo = (buyer: string): number | null => {
+            if (!dailyReport) return null
+            let nk = normKey(buyer)
+            if (nk === normKey('Экобрянск')) nk = normKey('ББФ')   // отгрузки Экобрянска идут в долг ББФ
+            return nk in reportDebt ? reportDebt[nk] : null
+          }
+          const alignedSaldo = (buyer: string) => {
+            const rep = reportSaldo(buyer)
+            return rep !== null ? rep : (shipByBuyer[buyer] || 0) - (bankByBuyer[buyer] || 0) - (offsetByBuyer[buyer] || 0)
+          }
+          const totAligned = allBuyers.reduce((s, b) => s + alignedSaldo(b), 0)
           return (
             <div className="flex flex-col gap-4">
+              {/* Долги, подтянутые из ежедневного Excel-отчёта (единый источник правды) */}
+              {dailyReport && (
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4">
+                  <div className="flex items-baseline justify-between mb-3">
+                    <div className="text-sm font-semibold text-emerald-800">
+                      Долги из ежедневного отчёта · на утро {dailyReport.dateRu}
+                    </div>
+                    <div className="text-xs text-gray-400">источник: Ежедневный отчёт по покупателям</div>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <div className="text-xs uppercase tracking-wide text-gray-400 mb-1">Активные долги</div>
+                      <table className="w-full text-sm">
+                        <tbody className="divide-y divide-emerald-100">
+                          {dailyReport.active.map(a => (
+                            <tr key={a.buyer}>
+                              <td className="py-1.5 text-gray-700">{a.buyer}</td>
+                              <td className="py-1.5 text-right font-medium text-gray-900">{money(a.debt)}</td>
+                            </tr>
+                          ))}
+                          <tr className="border-t-2 border-emerald-300">
+                            <td className="py-1.5 font-semibold text-emerald-800">Итого активные</td>
+                            <td className="py-1.5 text-right font-bold text-emerald-800">{money(dailyReport.totals.active)}</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                    <div className="flex flex-col gap-3">
+                      <div>
+                        <div className="text-xs uppercase tracking-wide text-gray-400 mb-1">Сомнительная</div>
+                        {dailyReport.doubtful.map(a => (
+                          <div key={a.buyer} className="flex justify-between text-sm py-0.5">
+                            <span className="text-gray-600">{a.buyer}</span><span className="text-gray-800">{money(a.debt)}</span>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="rounded-lg bg-white border border-gray-200 p-3 text-sm">
+                        <div className="flex justify-between py-0.5"><span className="text-gray-500">Активные</span><span>{money(dailyReport.totals.active)}</span></div>
+                        <div className="flex justify-between py-0.5"><span className="text-gray-500">Сомнительная</span><span>{money(dailyReport.totals.doubtful)}</span></div>
+                        <div className="flex justify-between py-0.5"><span className="text-gray-500">Логистика</span><span>{money(dailyReport.totals.logistics)}</span></div>
+                        <div className="flex justify-between py-1 border-t mt-1 font-semibold"><span>ВСЕГО дебиторка</span><span>{money(dailyReport.totals.receivables)}</span></div>
+                        <div className="flex justify-between py-0.5"><span className="text-gray-500">Авансы подразделений</span><span>{money(dailyReport.totals.advances)}</span></div>
+                        <div className="flex justify-between py-1 border-t mt-1 font-bold text-emerald-800"><span>ОБЩАЯ СУММА</span><span>{money(dailyReport.totals.grand)}</span></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
               <div className="overflow-x-auto rounded-xl border border-gray-200">
+                <div className="px-4 pt-3 text-xs text-gray-400">Расчёт по приложению (отгрузка − поступление − взаимозачёт):</div>
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="bg-gray-50 text-gray-500 text-xs uppercase tracking-wide">
                       <th className="px-4 py-3 text-left">Покупатель</th>
+                      <th className="px-4 py-3 text-left">Срок оплаты</th>
                       <th className="px-4 py-3 text-right">Отгрузка</th>
                       <th className="px-4 py-3 text-right">Поступление</th>
+                      <th className="px-4 py-3 text-right">Взаимозачёт</th>
                       <th className="px-4 py-3 text-right">Сальдо</th>
                     </tr>
                   </thead>
@@ -823,24 +1543,31 @@ export default function OfficePage() {
                     {allBuyers.map(buyer => {
                       const ship = shipByBuyer[buyer] || 0
                       const bank = bankByBuyer[buyer] || 0
-                      const saldo = ship - bank
+                      const offset = offsetByBuyer[buyer] || 0
+                      const rep = reportSaldo(buyer)
+                      const saldo = rep !== null ? rep : ship - bank - offset
                       const isOpen = reportBuyer === buyer
-                      return <>
-                        <tr key={buyer}
+                      return <Fragment key={buyer}>
+                        <tr
                           className="hover:bg-blue-50 cursor-pointer transition-colors"
                           onClick={() => setReportBuyer(isOpen ? null : buyer)}>
                           <td className="px-4 py-3 font-medium text-blue-700 flex items-center gap-1">
                             <span className="text-xs text-gray-400">{isOpen ? '▼' : '▶'}</span> {buyer}
                           </td>
+                          <td className="px-4 py-3 text-sm text-gray-500">
+                            {(() => { const b = findBuyer(buyer); return b ? formatPaymentTerm(b) : '—' })()}
+                          </td>
                           <td className="px-4 py-3 text-right text-gray-700">{fmt(ship)}</td>
                           <td className="px-4 py-3 text-right text-green-600">{bank ? fmt(bank) : '—'}</td>
-                          <td className={`px-4 py-3 text-right font-semibold ${saldo > 0 ? 'text-red-500' : saldo < 0 ? 'text-green-600' : 'text-gray-400'}`}>
-                            {fmt(Math.abs(saldo))}{saldo > 0 ? ' ▲' : saldo < 0 ? ' ▼' : ''}
+                          <td className="px-4 py-3 text-right text-purple-600">{offset ? fmt(offset) : '—'}</td>
+                          <td className={`px-4 py-3 text-right font-semibold ${saldo > 0 ? 'text-red-500' : saldo < 0 ? 'text-green-600' : 'text-gray-400'}`}
+                            title={rep !== null ? 'сальдо из ежедневного отчёта' : 'расчёт приложения'}>
+                            {fmt(Math.abs(saldo))}{saldo > 0 ? ' ▲' : saldo < 0 ? ' ▼' : ''}{rep !== null ? ' •' : ''}
                           </td>
                         </tr>
                         {isOpen && (
-                          <tr key={buyer + '-detail'}>
-                            <td colSpan={4} className="bg-gray-50 px-6 pb-4 pt-2">
+                          <tr>
+                            <td colSpan={6} className="bg-gray-50 px-6 pb-4 pt-2">
                               <div className="grid grid-cols-2 gap-6">
                                 <div>
                                   <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Отгрузки</div>
@@ -853,7 +1580,7 @@ export default function OfficePage() {
                                       </tr>
                                     </thead>
                                     <tbody className="divide-y divide-gray-100">
-                                      {(shipRowsByBuyer[buyer] || []).sort((a,b) => a.date.localeCompare(b.date)).map(s => (
+                                      {(shipRowsByBuyer[buyer] || []).sort((a,b) => b.date.localeCompare(a.date)).map(s => (
                                         <tr key={s.id}>
                                           <td className="py-1 text-gray-500 whitespace-nowrap">{fmtDate(s.date)}</td>
                                           <td className="py-1 text-gray-700 px-2">{s.fraction}</td>
@@ -877,7 +1604,7 @@ export default function OfficePage() {
                                           </tr>
                                         </thead>
                                         <tbody className="divide-y divide-gray-100">
-                                          {(bankRowsByBuyer[buyer] || []).sort((a,b) => a.date.localeCompare(b.date)).map((tx, i) => (
+                                          {(bankRowsByBuyer[buyer] || []).sort((a,b) => b.date.localeCompare(a.date)).map((tx, i) => (
                                             <tr key={i}>
                                               <td className="py-1 text-gray-500 whitespace-nowrap">{fmtDate(tx.date)}</td>
                                               <td className="py-1 text-gray-600 px-2 max-w-xs truncate" title={tx.purpose}>{tx.purpose || '—'}</td>
@@ -891,8 +1618,27 @@ export default function OfficePage() {
                                 </div>
                               </div>
 
-                              {/* График платежей ББФ и Промсталь: группировка по неделям, оплата в среду +30 дней */}
-                              {['ББФ', 'Промсталь', 'ОБК'].includes(buyer) && (() => {
+                              {(offsetRowsByBuyer[buyer] || []).length > 0 && (
+                                <div className="mt-4 border-t border-gray-200 pt-3">
+                                  <div className="text-xs font-semibold text-purple-500 uppercase tracking-wide mb-2">Взаимозачёты</div>
+                                  <table className="w-full text-xs"><tbody className="divide-y divide-gray-100">
+                                    {(offsetRowsByBuyer[buyer] || []).slice().sort((a, b) => b.date.localeCompare(a.date)).map(o => (
+                                      <tr key={o.id}>
+                                        <td className="py-1 text-gray-500 whitespace-nowrap">{fmtDate(o.date)}</td>
+                                        <td className="py-1 text-gray-600 px-2">{o.note || '—'}</td>
+                                        <td className="py-1 text-right text-purple-700 font-medium">{fmt(o.amount)}</td>
+                                        <td className="py-1 text-right w-6"><button onClick={() => delOffset(o.id)} className="text-gray-200 hover:text-red-400">✕</button></td>
+                                      </tr>
+                                    ))}
+                                  </tbody></table>
+                                </div>
+                              )}
+
+                              {/* График оплат по неделям — для всех покупателей с отсрочкой из справочника */}
+                              {(() => {
+                                const buyerData = findBuyer(buyer)
+                                if (!buyerData || buyerData.paymentDays === null) return null
+                                const debtDays = buyerData.paymentDays
                                 const weekMap: Record<string, { mon: string; rows: Shipment[] }> = {}
                                 for (const s of (shipRowsByBuyer[buyer] || [])) {
                                   const mon = weekMonday(s.date)
@@ -903,7 +1649,9 @@ export default function OfficePage() {
                                 const today = new Date().toISOString().slice(0, 10)
                                 return (
                                   <div className="mt-4 border-t border-gray-200 pt-4">
-                                    <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">График оплат (отсрочка 30 дн · каждая среда)</div>
+                                    <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
+                                      График оплат (отсрочка {debtDays} {buyerData.paymentDayType === 'bank' ? 'банк.дн.' : 'кал.дн.'} · каждая среда)
+                                    </div>
                                     <table className="w-full text-xs">
                                       <thead>
                                         <tr className="text-gray-400">
@@ -917,7 +1665,7 @@ export default function OfficePage() {
                                         {weeks.map(w => {
                                           const sun = new Date(w.mon); sun.setDate(sun.getDate() + 6)
                                           const sunStr = sun.toISOString().slice(0, 10)
-                                          const payDate = paymentWednesday(w.mon, 30)
+                                          const payDate = paymentWednesday(w.mon, debtDays)
                                           const weekAmount = w.rows.reduce((s, r) => s + r.amount, 0)
                                           const paid = (bankRowsByBuyer[buyer] || []).some(tx => tx.date === payDate)
                                           const overdue = payDate < today && !paid
@@ -944,22 +1692,136 @@ export default function OfficePage() {
                             </td>
                           </tr>
                         )}
-                      </>
+                      </Fragment>
                     })}
                   </tbody>
                   <tfoot>
                     <tr className="bg-gray-50 font-semibold text-sm border-t border-gray-200">
                       <td className="px-4 py-3 text-gray-500">Итого</td>
+                      <td className="px-4 py-3"></td>
                       <td className="px-4 py-3 text-right text-gray-800">{fmt(totShip)}</td>
                       <td className="px-4 py-3 text-right text-green-700">{fmt(totBank)}</td>
-                      <td className={`px-4 py-3 text-right ${totSaldo > 0 ? 'text-red-600' : 'text-green-700'}`}>{fmt(Math.abs(totSaldo))}{totSaldo > 0 ? ' ▲' : ' ▼'}</td>
+                      <td className="px-4 py-3 text-right text-purple-700">{totOffset ? fmt(totOffset) : '—'}</td>
+                      <td className={`px-4 py-3 text-right ${totAligned > 0 ? 'text-red-600' : 'text-green-700'}`}
+                        title={dailyReport ? 'выровнено по ежедневному отчёту' : 'расчёт приложения'}>{fmt(Math.abs(totAligned))}{totAligned > 0 ? ' ▲' : ' ▼'}</td>
                     </tr>
                   </tfoot>
                 </table>
               </div>
+
+              {/* Добавить взаимозачёт */}
+              <div className="bg-white rounded-xl border border-gray-200 p-4">
+                <div className="text-sm font-semibold text-gray-700 mb-3">Добавить взаимозачёт</div>
+                <div className="flex items-end gap-3 flex-wrap">
+                  <div>
+                    <label className="text-xs text-gray-400 block mb-1">Покупатель</label>
+                    <input list="offset-buyers" value={offsetForm.buyer} placeholder="Покупатель"
+                      onChange={e => setOffsetForm({ ...offsetForm, buyer: e.target.value })}
+                      className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400" />
+                    <datalist id="offset-buyers">{allBuyers.map(b => <option key={b} value={b} />)}</datalist>
+                  </div>
+                  <div>
+                    <label className="text-xs text-gray-400 block mb-1">Дата</label>
+                    <input type="date" value={offsetForm.date} onChange={e => setOffsetForm({ ...offsetForm, date: e.target.value })}
+                      className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400" />
+                  </div>
+                  <div>
+                    <label className="text-xs text-gray-400 block mb-1">Сумма, ₽</label>
+                    <input type="number" value={offsetForm.amount || ''} placeholder="0" onChange={e => setOffsetForm({ ...offsetForm, amount: +e.target.value })}
+                      className="w-32 border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400" />
+                  </div>
+                  <div className="flex-1 min-w-[160px]">
+                    <label className="text-xs text-gray-400 block mb-1">Примечание</label>
+                    <input type="text" value={offsetForm.note} placeholder="основание взаимозачёта"
+                      onChange={e => setOffsetForm({ ...offsetForm, note: e.target.value })}
+                      className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400" />
+                  </div>
+                  <button onClick={addOffset} className="px-5 py-2 bg-purple-600 text-white text-sm rounded-lg hover:bg-purple-700 transition-colors">Добавить</button>
+                </div>
+              </div>
             </div>
           )
         })()}
+
+        {/* ── BUYERS DIRECTORY ── */}
+        {tab === 'buyers' && (
+          <div className="bg-white rounded-xl border border-gray-200 overflow-x-auto">
+            <table className="w-full text-sm border-collapse">
+              <thead>
+                <tr className="bg-gray-50 border-b border-gray-200">
+                  {['Название компании', 'ИНН', 'Срок оплаты'].map((h, i) => (
+                    <th key={i} className="px-4 py-2.5 text-xs text-gray-400 font-medium uppercase tracking-wide text-left border-r border-gray-100 last:border-0">
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {BUYERS.map(b => (
+                  <tr key={b.inn + b.name} className="hover:bg-gray-50 transition-colors">
+                    <td className="px-4 py-2.5 font-medium text-gray-800">{b.name}</td>
+                    <td className="px-4 py-2.5 text-gray-500 font-mono text-xs">{b.inn || '—'}</td>
+                    <td className="px-4 py-2.5">
+                      {b.paymentDays === null
+                        ? <span className="inline-block px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 text-xs font-medium">Предоплата</span>
+                        : <span className="inline-block px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 text-xs font-medium">
+                            {b.paymentDays} {b.paymentDayType === 'bank' ? 'банк.дн.' : 'кал.дн.'}
+                          </span>
+                      }
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {/* ── SUPPLIERS DIRECTORY ── */}
+        {tab === 'suppliers' && (
+          <div className="bg-white rounded-xl border border-gray-200 overflow-x-auto">
+            <table className="w-full text-sm border-collapse">
+              <thead>
+                <tr className="bg-gray-50 border-b border-gray-200">
+                  {['Название компании', 'Контакт', 'Что продаёт', 'Оплата', 'Телефон'].map((h, i) => (
+                    <th key={i} className="px-4 py-2.5 text-xs text-gray-400 font-medium uppercase tracking-wide text-left border-r border-gray-100 last:border-0">
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {SUPPLIERS.map(s => (
+                  <tr key={s.name} className="hover:bg-gray-50 transition-colors">
+                    <td className="px-4 py-2.5 font-medium text-gray-800">{s.name}</td>
+                    <td className="px-4 py-2.5 text-gray-600">{s.contact || '—'}</td>
+                    <td className="px-4 py-2.5 text-gray-500 text-xs">
+                      {s.sells
+                        ? <span className="flex flex-wrap gap-1">
+                            {s.sells.split('/').map(part => (
+                              <span key={part} className="inline-block px-1.5 py-0.5 rounded bg-gray-100 text-gray-600">{part}</span>
+                            ))}
+                          </span>
+                        : '—'}
+                    </td>
+                    <td className="px-4 py-2.5">
+                      {(() => {
+                        const cls = s.payment === 'cash' ? 'bg-green-50 text-green-700'
+                          : s.payment === 'bank' ? 'bg-blue-50 text-blue-700'
+                          : 'bg-purple-50 text-purple-700'
+                        return <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${cls}`}>{formatPayment(s.payment)}</span>
+                      })()}
+                    </td>
+                    <td className="px-4 py-2.5 text-gray-600 font-mono text-xs whitespace-nowrap">
+                      {s.phone
+                        ? <a href={`tel:+7${s.phone.replace(/\D/g, '').slice(1)}`} className="hover:text-blue-600">{formatPhone(s.phone)}</a>
+                        : '—'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   )
