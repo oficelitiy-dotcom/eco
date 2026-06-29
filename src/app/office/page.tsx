@@ -93,16 +93,17 @@ interface DailyReport {
 }
 // Бампается при изменении цен в DEFAULT_PRICING_TSV — чтобы они
 // подмёрджились в localStorage (цены обновляются, ручные поля сохраняются).
-const PRICING_VERSION = '4'
+const PRICING_VERSION = '7'
 // Дата актуального прайса (показывается на вкладке «Цены»)
-const PRICE_DATE = '25.06.2026'
+const PRICE_DATE = '29.06.2026'
 // Бампается при добавлении новых отгрузок в DEFAULT_SHIPMENTS — чтобы они
 // один раз подмёрджились в localStorage (по дате+покупатель+сырьё+машина), не затирая ручные правки.
-const SHIPMENTS_VERSION = '11'
+const SHIPMENTS_VERSION = '16'
 
 const DEFAULT_PRICING_TSV = `ББФ	тюк картон	12,10	11,28		0,00	3,50%	0,40
 ББФ	картон	11,10	10,31		0,00	3,50%	0,40
 Промсталь	тюк картон	11,50	10,70		0,00	3,50%	0,40
+Промсталь	тюк картон полигон	11,25	10,46		0,00	3,50%	0,40
 Промсталь	картон	0,00	-0,50		0,10	3,00%	0,40
 ОБК	тюк картон	12,00	11,18		0,00	3,50%	0,40
 ОБК	картон	0,00	-0,40		0,00	3,50%	0,40
@@ -110,10 +111,10 @@ const DEFAULT_PRICING_TSV = `ББФ	тюк картон	12,10	11,28		0,00	3,50%	
 РРКЦ	архив	20,00	18,90		0,00	3,50%	0,40
 Кастор-К	архив	18,50	17,45		0,00	3,50%	0,40
 Кастор-К	книга	13,00	12,14		0,00	3,50%	0,40
-Экотрейдресурс	книга	14,50	13,59		0,00	3,50%	0,40
-Софтекс	книга	14,50	13,59		0,00	3,50%	0,40
-Техинвест	Стрейч	35,00	27,28	22,00%	0,00	3,50%	0,40
-Техинвест	Пвд	45,00	35,19	22,00%	0,00	3,50%	0,40
+Экотрейдресурс	книга	11,00	10,21		0,00	3,50%	0,40
+Софтекс	книга	13,50	12,63		0,00	3,50%	0,40
+Техинвест	Стрейч	30,00	23,33	22,00%	0,00	3,50%	0,40
+Техинвест	Пвд	43,00	33,61	22,00%	0,00	3,50%	0,40
 Техинвест	Пвд цвет	24,00	18,58	22,00%	0,00	3,50%	0,40
 Техинвест	Стрейч цвет	24,00	18,58	22,00%	0,00	3,50%	0,40
 ИП Фиалкаускас	Стрейч	35,00	27,28	22,00%	0,00	3,50%	0,40
@@ -144,7 +145,18 @@ const DEFAULT_PRICING_TSV = `ББФ	тюк картон	12,10	11,28		0,00	3,50%	
 ЭкоЛайнВторпласт	канистра хим	35,00	27,28	22,00%	0,00	3,50%	0,40
 Экопласт	ПЭТ	20,00	18,90	0,00%	0,00	3,50%	0,40
 Метапласт	ПЭТ	27,00	20,96	22,00%	0,00	3,50%	0,40
-Пролетарий	газета	19	17,94		0,00	3,50%	0,40`
+Пролетарий	газета	19	17,94		0,00	3,50%	0,40
+Пролетарий	картон	11,50	10,70		0,00	3,50%	0,40
+Экотрейдресурс	архив	14,00	13,11		0,00	3,50%	0,40
+ЭкоЛайнВторпласт	флаконы	36,00	28,08	22,00%	0,00	3,50%	0,40
+Экопласт	канистра хим	23,50	18,19	22,00%	0,00	3,50%	0,40
+Ре-Пласт	канистра пищ	38,00	29,66	22,00%	0,00	3,50%	0,40
+Ре-Пласт	пнд пленка прозрачная	28,00	21,75	22,00%	0,00	3,50%	0,40
+Ре-Пласт	пвд	43,00	33,61	22,00%	0,00	3,50%	0,40
+Ре-Пласт	стрейч	38,00	29,66	22,00%	0,00	3,50%	0,40
+Ре-Пласт	флаконы	33,00	25,70	22,00%	0,00	3,50%	0,40
+Ре-Пласт	пвд пупырка	28,00	21,75	22,00%	0,00	3,50%	0,40
+Ресайкл Полимер Групп	стрейч	34,00	26,49	22,00%	0,00	3,50%	0,40`
 
 const DEFAULT_SHIPMENTS: Omit<Shipment, 'id'>[] = [
   // Акт № 279 — Промсталь, МС-5Б (тюк картон), авто Р142НЕ32, вес 18727. Дата 26.06→18.06 (сверено с 1С: реализация 00БП-001683 от 18.06.2026)
@@ -685,6 +697,44 @@ const DEFAULT_SHIPMENTS: Omit<Shipment, 'id'>[] = [
   // Продажа Россош Экопласт 23.06 (цена с НДС)
   { date: '2026-06-23', supplier: 'Транзит', counterparty: 'Россош Экопласт', fraction: 'ПВД',    vehicle: 'продажа Россош', transitPrice: 0, weight: 15710, price: 42, amount: Math.round(15710 * 42) },
   { date: '2026-06-23', supplier: 'Транзит', counterparty: 'Россош Экопласт', fraction: 'стрейч', vehicle: 'продажа Россош', transitPrice: 0, weight: 1549,  price: 34, amount: Math.round(1549 * 34) },
+  { date: '2026-06-25', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'акт 2772', transitPrice: 9.71, weight: 800, price: 11.10, amount: Math.round(800 * 11.10) },
+  { date: '2026-06-25', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'акт 2771', transitPrice: 9.71, weight: 3280, price: 11.10, amount: Math.round(3280 * 11.10) },
+  { date: '2026-06-25', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'акт 2769', transitPrice: 9.71, weight: 740, price: 11.10, amount: Math.round(740 * 11.10) },
+  { date: '2026-06-25', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'акт 2768', transitPrice: 9.71, weight: 2010, price: 11.10, amount: Math.round(2010 * 11.10) },
+  { date: '2026-06-25', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'акт 2765', transitPrice: 9.71, weight: 590, price: 11.10, amount: Math.round(590 * 11.10) },
+  { date: '2026-06-25', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'акт 2764', transitPrice: 9.71, weight: 1500, price: 11.10, amount: Math.round(1500 * 11.10) },
+  { date: '2026-06-25', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'акт 2762', transitPrice: 9.71, weight: 970, price: 11.10, amount: Math.round(970 * 11.10) },
+  { date: '2026-06-25', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'акт 2770', transitPrice: 10.67, weight: 12840, price: 12.10, amount: Math.round(12840 * 12.10) },
+  { date: '2026-06-25', supplier: 'Транзит', counterparty: 'Промсталь', fraction: 'тюк картон', vehicle: 'Н474ММ32 акт 2756', transitPrice: 10.17, weight: 18648, price: 11.25, amount: Math.round(18648 * 11.25) },
+  { date: '2026-06-25', supplier: 'Транзит', counterparty: 'Софтекс', fraction: 'книга', vehicle: 'продажа Софтекс акт 25.06', transitPrice: 0, weight: 17425, price: 14.5, amount: Math.round(17425 * 14.5) },
+  // Акты ББФ 26.06 (цены/транзит зафиксированы с прайса 25.06: картон → продажа 11.10 / транзит факт 10.31; тюк картон → 12.10 / транзит факт 11.28)
+  { date: '2026-06-26', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2790', transitPrice: 10.31, weight: 640,   price: 11.10, amount: Math.round(640 * 11.10) },
+  { date: '2026-06-26', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2779', transitPrice: 10.31, weight: 980,   price: 11.10, amount: Math.round(980 * 11.10) },
+  { date: '2026-06-26', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2780', transitPrice: 10.31, weight: 510,   price: 11.10, amount: Math.round(510 * 11.10) },
+  { date: '2026-06-26', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2786', transitPrice: 10.31, weight: 520,   price: 11.10, amount: Math.round(520 * 11.10) },
+  { date: '2026-06-26', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2787', transitPrice: 10.31, weight: 1400,  price: 11.10, amount: Math.round(1400 * 11.10) },
+  { date: '2026-06-26', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2784', transitPrice: 10.31, weight: 2190,  price: 11.10, amount: Math.round(2190 * 11.10) },
+  { date: '2026-06-26', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2789', transitPrice: 10.31, weight: 12840, price: 11.10, amount: Math.round(12840 * 11.10) },
+  { date: '2026-06-26', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2783', transitPrice: 10.31, weight: 18660, price: 11.10, amount: Math.round(18660 * 11.10) },
+  { date: '2026-06-26', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2778', transitPrice: 10.31, weight: 2960,  price: 11.10, amount: Math.round(2960 * 11.10) },
+  { date: '2026-06-26', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2776', transitPrice: 10.31, weight: 3160,  price: 11.10, amount: Math.round(3160 * 11.10) },
+  { date: '2026-06-26', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2774', transitPrice: 10.31, weight: 9760,  price: 11.10, amount: Math.round(9760 * 11.10) },
+  { date: '2026-06-26', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'акт 2788', transitPrice: 11.28, weight: 13580, price: 12.10, amount: Math.round(13580 * 12.10) },
+  // Акты ББФ 27.06
+  { date: '2026-06-27', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2794', transitPrice: 10.31, weight: 8580,  price: 11.10, amount: Math.round(8580 * 11.10) },
+  { date: '2026-06-27', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2792', transitPrice: 10.31, weight: 8300,  price: 11.10, amount: Math.round(8300 * 11.10) },
+  { date: '2026-06-27', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2795', transitPrice: 10.31, weight: 4580,  price: 11.10, amount: Math.round(4580 * 11.10) },
+  { date: '2026-06-27', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2793', transitPrice: 10.31, weight: 680,   price: 11.10, amount: Math.round(680 * 11.10) },
+  // Акты ББФ 28.06
+  { date: '2026-06-28', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2797', transitPrice: 10.31, weight: 8620,  price: 11.10, amount: Math.round(8620 * 11.10) },
+  { date: '2026-06-28', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2798', transitPrice: 10.31, weight: 2560,  price: 11.10, amount: Math.round(2560 * 11.10) },
+  // Продажа Промсталь на полигон 11.25 без НДС (транзит факт 10.46 после пересчёта). 2782 — закупка Коломна (МПК Коломенский); 2796 — закупка Орион
+  { date: '2026-06-26', supplier: 'Транзит', counterparty: 'Промсталь', fraction: 'тюк картон', vehicle: 'О706ТА32 акт 2782', transitPrice: 10.46, weight: 18023, price: 11.25, amount: Math.round(18023 * 11.25) },
+  { date: '2026-06-28', supplier: 'Транзит', counterparty: 'Промсталь', fraction: 'тюк картон', vehicle: 'Р321ВЕ32 акт 2796', transitPrice: 10.46, weight: 18796, price: 11.25, amount: Math.round(18796 * 11.25) },
+  // Продажа ИП Фиалкаускас 26.06 (плёнка, цена по спецификации; отгрузка частично с Кравцова)
+  { date: '2026-06-26', supplier: 'Транзит', counterparty: 'ИП Фиалкаускас', fraction: 'ПВД',         vehicle: 'продажа Фиалкаускас', transitPrice: 27.28, weight: 5777,  price: 35, amount: Math.round(5777 * 35) },
+  { date: '2026-06-26', supplier: 'Транзит', counterparty: 'ИП Фиалкаускас', fraction: 'стрейч',      vehicle: 'продажа Фиалкаускас', transitPrice: 27.28, weight: 10658, price: 35, amount: Math.round(10658 * 35) },
+  { date: '2026-06-26', supplier: 'Транзит', counterparty: 'ИП Фиалкаускас', fraction: 'стрейч цвет', vehicle: 'продажа Фиалкаускас', transitPrice: 20.96, weight: 1407,  price: 27, amount: Math.round(1407 * 27) },
 ]
 
 function fmt(n: number, decimals = 2) {
