@@ -15,6 +15,9 @@ export async function GET() {
     const accounts = new Set<string>()
     const balances: Record<string, { opening: number; closing: number; date: string }> = {}
     let minDate = '', maxDate = ''
+    // Дедуп: одна и та же операция из перекрывающихся выписок (напр. счёт 4167
+    // и в файле «по счетам», и в отдельной выписке) считается один раз.
+    const seen = new Set<string>()
 
     for (const filePath of files) {
       const buf = fs.readFileSync(filePath)
@@ -38,6 +41,13 @@ export async function GET() {
 
       const fileKey = path.basename(filePath).replace(/[^a-zA-Z0-9]/g, '_')
       for (const tx of stmt.transactions) {
+        // ключ по содержимому операции (не зависит от того, под каким счётом
+        // её разобрал парсер в двухсчётных файлах)
+        const dupKey = tx.docNumber
+          ? `${tx.date}|${tx.docNumber}|${tx.debit}|${tx.credit}|${tx.counterpartyInn}|${tx.counterpartyAccount}`
+          : ''
+        if (dupKey && seen.has(dupKey)) continue
+        if (dupKey) seen.add(dupKey)
         allTransactions.push({
           ...tx,
           id: `${fileKey}_${tx.id}`,

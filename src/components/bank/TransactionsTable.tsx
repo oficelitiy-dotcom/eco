@@ -23,6 +23,7 @@ function formatDate(iso: string) {
 }
 
 const LS_KEY = 'bank-directions'
+const LS_MANUAL_KEY = 'bank-directions-manual'
 
 function loadDirections(): Record<string, string> {
   try { return JSON.parse(localStorage.getItem(LS_KEY) || '{}') } catch { return {} }
@@ -32,14 +33,26 @@ function saveDirections(d: Record<string, string>) {
   localStorage.setItem(LS_KEY, JSON.stringify(d))
 }
 
+// Операции, у которых направление выставлено вручную — авто-правила их не трогают
+function loadManual(): Record<string, true> {
+  try { return JSON.parse(localStorage.getItem(LS_MANUAL_KEY) || '{}') } catch { return {} }
+}
+
+function saveManual(m: Record<string, true>) {
+  localStorage.setItem(LS_MANUAL_KEY, JSON.stringify(m))
+}
+
 export default function TransactionsTable({ transactions }: TransactionsTableProps) {
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState<'all' | 'debit' | 'credit'>('all')
   const [dirFilter, setDirFilter] = useState<string>('all')
   const [directions, setDirections] = useState<Record<string, string>>({})
+  const [manual, setManual] = useState<Record<string, true>>({})
+  const [savedFlag, setSavedFlag] = useState(false)
 
   useEffect(() => {
     const saved = loadDirections()
+    const manualSaved = loadManual()
     const next = { ...saved }
     let changed = false
 
@@ -57,8 +70,18 @@ export default function TransactionsTable({ transactions }: TransactionsTablePro
         direction: 'Офис',
       },
       {
+        // Ежемесячная комиссия за обслуживание системы "ВТБ Бизнес" — всегда на Офис
+        keywords: ['ВТБ Бизнес'],
+        direction: 'Офис',
+      },
+      {
         keywords: ['АВАНЕСЯН АННА ВАЛЕРЬЕВНА'],
         direction: 'Менеджер Брянск',
+      },
+      {
+        // Карта 2****5770 — снятия/переводы Петрушина В.М. всегда на Кравцова
+        keywords: ['ПЕТРУШИН ВЛАДИМИР МИХАЙЛОВИЧ'],
+        direction: 'Брянск Кравцова',
       },
       {
         keywords: ['ГУРОВА КРИСТИНА АНАТОЛЬЕВНА'],
@@ -72,9 +95,19 @@ export default function TransactionsTable({ transactions }: TransactionsTablePro
         keywords: ['9725076437', 'АЛЬЯНС ЭКО'],
         direction: 'Транзит',
       },
+      {
+        // ПАО "БАНК УРАЛСИБ" (комиссии, гашение кредита и т.п.) — всегда на Офис.
+        // Стоит последним: карточные снятия Петрушина (тоже от Уралсиба) ловит
+        // правило выше и уходят на «Брянск Кравцова».
+        keywords: ['0274062111'],
+        direction: 'Офис',
+      },
     ]
 
     for (const tx of transactions) {
+      // Ручной выбор пользователя приоритетнее любых авто-правил
+      if (manualSaved[tx.id]) continue
+
       const purpose = tx.purpose.toLowerCase()
 
       // Always apply keyword rules (overwrite auto-assignments)
@@ -102,12 +135,24 @@ export default function TransactionsTable({ transactions }: TransactionsTablePro
 
     if (changed) saveDirections(next)
     setDirections(next)
+    setManual(manualSaved)
   }, [transactions])
 
   function setDirection(id: string, value: string) {
     const next = { ...directions, [id]: value }
     setDirections(next)
     saveDirections(next)
+    // Помечаем как ручной выбор — авто-правила больше не перезапишут
+    const nextManual = { ...manual, [id]: true as const }
+    setManual(nextManual)
+    saveManual(nextManual)
+  }
+
+  function handleSave() {
+    saveDirections(directions)
+    saveManual(manual)
+    setSavedFlag(true)
+    setTimeout(() => setSavedFlag(false), 2000)
   }
 
   const filtered = transactions.filter(tx => {
@@ -161,6 +206,14 @@ export default function TransactionsTable({ transactions }: TransactionsTablePro
             <option key={d} value={d}>{d}</option>
           ))}
         </select>
+        <button
+          onClick={handleSave}
+          className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
+            savedFlag ? 'bg-green-600 text-white' : 'bg-gray-900 text-white hover:bg-gray-700'
+          }`}
+        >
+          {savedFlag ? 'Сохранено ✓' : 'Сохранить'}
+        </button>
       </div>
 
 

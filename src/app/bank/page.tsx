@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { BankTransaction } from '@/lib/parsers/1c-bank-server'
 import TransactionsTable from '@/components/bank/TransactionsTable'
-import { MANUAL_ACCOUNTS, ACCOUNT_BANKS } from '@/lib/accounts-config'
+import { MANUAL_ACCOUNTS, ACCOUNT_BANKS, HIDDEN_ACCOUNTS } from '@/lib/accounts-config'
 import Link from 'next/link'
 
 type TxWithMeta = BankTransaction & { account: string; fileName: string }
@@ -132,25 +132,34 @@ export default function BankPage() {
               </div>
             </div>
 
-            {/* Manual accounts (overdraft, loans) */}
+            {/* Договорные остатки (кредит/овердрафт): база + выдачи − гашения по договору из выписок */}
             {MANUAL_ACCOUNTS.length > 0 && (
               <div className="flex gap-4 mb-6 flex-wrap">
-                {MANUAL_ACCOUNTS.map(acc => (
-                  <div key={acc.account} className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 flex gap-6 items-center">
-                    <div>
-                      <div className="text-xs text-amber-600 font-medium uppercase tracking-wide mb-0.5">
-                        {acc.label} · {acc.bank}
+                {MANUAL_ACCOUNTS.map(acc => {
+                  const key = acc.contractKey.replace(/\s/g, '')
+                  const moves = data.transactions.filter(
+                    t => t.date > acc.baseDate && (t.purpose || '').replace(/\s/g, '').includes(key)
+                  )
+                  const adj = moves.reduce((s, t) => s + (t.credit || 0) - (t.debit || 0), 0)
+                  const balance = acc.baseBalance + adj
+                  return (
+                    <div key={acc.id} className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 flex gap-6 items-center">
+                      <div>
+                        <div className="text-xs text-amber-600 font-medium uppercase tracking-wide mb-0.5">
+                          {acc.label} · {acc.bank}
+                        </div>
+                        <div className="text-xs text-gray-400">
+                          остаток на {formatDate(acc.baseDate)}{adj !== 0 ? ` ${adj > 0 ? '+' : '−'} ${formatMoney(Math.abs(adj))} по выпискам` : ''}
+                        </div>
                       </div>
-                      <div className="text-xs text-gray-400 font-mono">{acc.account}</div>
-                    </div>
-                    <div className="text-right">
-                      <div className="text-sm font-semibold text-red-600">
-                        {formatMoney(Math.abs(acc.balance))} ₽
+                      <div className="text-right">
+                        <div className="text-sm font-semibold text-red-600">
+                          {formatMoney(balance)} ₽
+                        </div>
                       </div>
-                      <div className="text-xs text-gray-400">на {formatDate(acc.balanceDate)}</div>
                     </div>
-                  </div>
-                ))}
+                  )
+                })}
               </div>
             )}
 
@@ -162,7 +171,7 @@ export default function BankPage() {
               >
                 Все счета
               </button>
-              {data.accounts.map(acc => {
+              {data.accounts.filter(acc => !HIDDEN_ACCOUNTS.includes(acc)).map(acc => {
                 const bal = data.balances?.[acc]
                 return (
                   <div key={acc} className="flex flex-col items-start">
