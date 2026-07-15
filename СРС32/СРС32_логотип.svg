@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 130" width="480" height="130">
+  <defs><mask id="b2" maskUnits="userSpaceOnUse" x="0" y="0" width="120" height="120">
+    <rect x="0" y="0" width="120" height="120" fill="#fff"/><path d="M80.32,86.00 A33,33 0 1 1 80.32,34.00 L70.47,46.60 A17,17 0 1 0 70.47,73.40 Z" fill="#000"/>
+  </mask></defs>
+  <g transform="translate(6,14)">
+    <polygon points="60,10 103.30,35 103.30,85 60,110 16.70,85 16.70,35" fill="#0A0A0A" mask="url(#b2)"/>
+    <polygon points="103.30,38 103.30,82 94.30,79 94.30,41" fill="#E96B10"/>
+  </g>
+  <text x="150" y="72" font-family="'DIN Condensed','Arial Narrow',sans-serif" font-weight="700"
+        font-size="62" letter-spacing="2" fill="#0A0A0A">СРС&#8201;32</text>
+  <text x="152" y="98" font-family="'DIN Condensed','Arial Narrow',sans-serif" font-weight="700"
+        font-size="17" letter-spacing="6" fill="#E96B10">АВТОЗАПЧАСТИ · БРЯНСК</text>
+</svg>

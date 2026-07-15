@@ -93,28 +93,29 @@ interface DailyReport {
 }
 // Бампается при изменении цен в DEFAULT_PRICING_TSV — чтобы они
 // подмёрджились в localStorage (цены обновляются, ручные поля сохраняются).
-const PRICING_VERSION = '10'
+const PRICING_VERSION = '13'
 // Дата актуального прайса (показывается на вкладке «Цены»)
-const PRICE_DATE = '29.06.2026'
+const PRICE_DATE = '13.07.2026'
 // Бампается при добавлении новых отгрузок в DEFAULT_SHIPMENTS — чтобы они
 // один раз подмёрджились в localStorage (по дате+покупатель+сырьё+машина), не затирая ручные правки.
-const SHIPMENTS_VERSION = '29'
+const SHIPMENTS_VERSION = '41'
 
 const DEFAULT_PRICING_TSV = `ББФ	тюк картон	13,10	12,19		0,12	3,00%	0,40
 ББФ	картон	12,10	11,22		0,12	3,00%	0,40
 Промсталь	тюк картон	12,50	11,72		0,00	3,00%	0,40
 Промсталь	тюк картон полигон	12,25	11,48		0,00	3,00%	0,40
 Промсталь	картон	0,00	-0,50		0,10	3,00%	0,40
-ОБК	тюк картон	12,00	11,24		0,00	3,00%	0,40
+ОБК	тюк картон	12,50	11,73		0,00	3,00%	0,40
 ОБК	картон	0,00	-0,40		0,00	3,00%	0,40
 ТД Бумкард	архив	19,00	18,03		0,00	3,00%	0,40
-РРКЦ	архив	20,00	19,00		0,00	3,00%	0,40
+РРКЦ	архив	19,00	18,03		0,00	3,00%	0,40
+РРКЦ	книга	17,30	16,38		0,00	3,00%	0,40
 Кастор-К	архив	18,50	17,55		0,00	3,00%	0,40
 Кастор-К	книга	13,00	12,21		0,00	3,00%	0,40
 Экотрейдресурс	книга	11,00	10,27		0,00	3,00%	0,40
-Софтекс	книга	13,50	12,69		0,00	3,00%	0,40
-Техинвест	Стрейч	30,00	23,45	22,00%	0,00	3,00%	0,40
-Техинвест	Пвд	43,00	33,79	22,00%	0,00	3,00%	0,40
+Софтекс	книга	13,00	12,21		0,00	3,00%	0,40
+Техинвест	Стрейч	31,00	24,25	22,00%	0,00	3,00%	0,40
+Техинвест	Пвд	44,00	34,58	22,00%	0,00	3,00%	0,40
 Техинвест	Пвд цвет	24,00	18,68	22,00%	0,00	3,00%	0,40
 Техинвест	Стрейч цвет	24,00	18,68	22,00%	0,00	3,00%	0,40
 ИП Фиалкаускас	Стрейч	35,00	27,43	22,00%	0,00	3,00%	0,40
@@ -122,7 +123,7 @@ const DEFAULT_PRICING_TSV = `ББФ	тюк картон	13,10	12,19		0,12	3,00%	
 ИП Фиалкаускас	Пвд цвет	27,00	21,07	22,00%	0,00	3,00%	0,40
 ИП Фиалкаускас	Стрейч цвет	27,00	21,07	22,00%	0,00	3,00%	0,40
 Россош Экопласт	Стрейч	34,00	26,63	22,00%	0,00	3,00%	0,40
-Россош Экопласт	Пвд	42,00	32,99	22,00%	0,00	3,00%	0,40
+Россош Экопласт	Пвд	43,00	33,79	22,00%	0,00	3,00%	0,40
 Россош Экопласт	биг бег 2	33,00	25,84	22,00%	0,00	3,00%	0,40
 Минеральные воды	Стрейч	33,00	25,84	22,00%	0,00	3,00%	0,40
 Минеральные воды	Пвд	37,00	29,02	22,00%	0,00	3,00%	0,40
@@ -132,7 +133,7 @@ const DEFAULT_PRICING_TSV = `ББФ	тюк картон	13,10	12,19		0,12	3,00%	
 Рустара	биг бег 4	33,00	25,84	22,00%	0,00	3,00%	0,40
 ИП Зарубин	биг бег 2	30,00	28,70	0,00%	0,00	3,00%	0,40
 Федор Мценск	биг бег 4	12,00	11,24	0,00%	0,00	3,00%	0,40
-Технопласт	пп ящик	12,00	9,14	22,00%	0,00	3,00%	0,40
+Технопласт	пп ящик	14,00	10,73	22,00%	0,00	3,00%	0,40
 Идеалпласт	пп ящик	13,00	9,94	22,00%	0,00	3,00%	0,40
 ДПЛ-Полимер	канистра	37,00	29,02	22,00%	0,00	3,00%	0,40
 ДПЛ-Полимер	канистра хим	34,00	26,63	22,00%	0,00	3,00%	0,40
@@ -140,8 +141,8 @@ const DEFAULT_PRICING_TSV = `ББФ	тюк картон	13,10	12,19		0,12	3,00%	
 Полимерлист	ПНД труба	58,00	45,71	22,00%	0,00	3,00%	0,40
 Создатель	пп ящик	25,00	19,48	22,00%		3,00%	0,40
 Л-Пак	тюк картон	12,00	11,24		0,00	3,00%	0,40
-Л-Пак	картон	11,20	10,46		0,00	3,00%	0,40
-Полотняный завод	картон	11,00	10,27		0,00	3,00%	0,40
+Л-Пак	картон	12,00	11,24		0,00	3,00%	0,40
+Полотняный завод	картон	12,00	11,24		0,00	3,00%	0,40
 ЭкоЛайнВторпласт	канистра хим	35,00	27,43	22,00%	0,00	3,00%	0,40
 Экопласт	ПЭТ	20,00	19,00	0,00%	0,00	3,00%	0,40
 Метапласт	ПЭТ	27,00	21,07	22,00%	0,00	3,00%	0,40
@@ -149,14 +150,17 @@ const DEFAULT_PRICING_TSV = `ББФ	тюк картон	13,10	12,19		0,12	3,00%	
 Пролетарий	картон	11,50	10,75		0,00	3,00%	0,40
 Экотрейдресурс	архив	14,00	13,18		0,00	3,00%	0,40
 ЭкоЛайнВторпласт	флаконы	36,00	28,22	22,00%	0,00	3,00%	0,40
-Экопласт	канистра хим	23,50	18,28	22,00%	0,00	3,00%	0,40
+Экопласт	канистра хим	24,00	18,68	22,00%	0,00	3,00%	0,40
 Ре-Пласт	канистра пищ	38,00	29,81	22,00%	0,00	3,00%	0,40
 Ре-Пласт	пнд пленка прозрачная	28,00	21,86	22,00%	0,00	3,00%	0,40
 Ре-Пласт	пвд	43,00	33,79	22,00%	0,00	3,00%	0,40
 Ре-Пласт	стрейч	38,00	29,81	22,00%	0,00	3,00%	0,40
 Ре-Пласт	флаконы	33,00	25,84	22,00%	0,00	3,00%	0,40
 Ре-Пласт	пвд пупырка	28,00	21,86	22,00%	0,00	3,00%	0,40
-Ресайкл Полимер Групп	стрейч	34,00	26,63	22,00%	0,00	3,00%	0,40`
+Ресайкл Полимер Групп	стрейч	34,00	26,63	22,00%	0,00	3,00%	0,40
+ОМП Групп	Пвд	46,00	36,17	22,00%	0,00	3,00%	0,40
+ОМП Групп	Стрейч	37,00	29,02	22,00%	0,00	3,00%	0,40
+`
 
 const DEFAULT_SHIPMENTS: Omit<Shipment, 'id'>[] = [
   // Акт № 279 — Промсталь, МС-5Б (тюк картон), авто Р142НЕ32, вес 18727. Дата 26.06→18.06 (сверено с 1С: реализация 00БП-001683 от 18.06.2026)
@@ -639,8 +643,6 @@ const DEFAULT_SHIPMENTS: Omit<Shipment, 'id'>[] = [
   { date: '2026-06-18', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2640', transitPrice: 9.71, weight: 1050, price: 10.6, amount: Math.round(1050 * 10.6) },
   { date: '2026-06-18', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2638', transitPrice: 9.71, weight: 2620, price: 10.6, amount: Math.round(2620 * 10.6) },
   { date: '2026-06-18', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'акт 2636', transitPrice: 9.71, weight: 2320, price: 10.6, amount: Math.round(2320 * 10.6) },
-  // Промсталь → ББФ (закупка от Промсталя 10.75, продажа ББФ 11.6)
-  { date: '2026-06-18', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'акт 2639', transitPrice: 10.75, weight: 19009, price: 11.6, amount: Math.round(19009 * 11.6) },
   // Создатель — спанбонд (датирован 17.06)
   { date: '2026-06-17', supplier: 'Транзит', counterparty: 'Создатель', fraction: 'спанбонд', vehicle: 'акт Создатель', transitPrice: 22, weight: 5105, price: 45, amount: Math.round(5105 * 45) },
   // Акты 19.06 (ББФ, Scan3221). МС-5Б база/тех.обрезь = тюк картон 11.6 (закупка 10.67); мал.кипы = картон 10.6 (закупка 9.71)
@@ -737,6 +739,23 @@ const DEFAULT_SHIPMENTS: Omit<Shipment, 'id'>[] = [
   { date: '2026-06-26', supplier: 'Транзит', counterparty: 'ИП Фиалкаускас', fraction: 'стрейч цвет', vehicle: 'продажа Фиалкаускас', transitPrice: 21.07, weight: 1407,  price: 27, amount: Math.round(1407 * 27) },
   // Продажа ИП Баладин 29.06 (ПЭТ бутылка, наличка; акт от 29.06, дог. 18/03-25)
   { date: '2026-06-29', supplier: 'Транзит', counterparty: 'ИП Баладин', fraction: 'ПЭТ бутылка', vehicle: 'наличка Баладин', transitPrice: 19, weight: 10215, price: 20, amount: Math.round(10215 * 20) },
+  // ББФ/Экобрянск 29.06 — заведено из реестра 1С «Отчёт Транзит за июнь» (этот день в приложении отсутствовал); Экобрянск сведён в ББФ; вес по реестру, цены — стандарт ББФ
+  { date: '2026-06-29', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'МАН О518ММ32 (реестр 1С)', transitPrice: 10.67, weight: 20560, price: 11.6, amount: Math.round(20560 * 11.6) },
+  { date: '2026-06-29', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'МАН О518ММ32 (реестр 1С)', transitPrice: 10.67, weight: 18960, price: 11.6, amount: Math.round(18960 * 11.6) },
+  { date: '2026-06-29', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'М922ОЕ32 (реестр 1С)',    transitPrice: 10.67, weight: 18873, price: 11.6, amount: Math.round(18873 * 11.6) },
+  { date: '2026-06-29', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'О327СС32 (реестр 1С)',    transitPrice: 10.67, weight: 18506, price: 11.6, amount: Math.round(18506 * 11.6) },
+  { date: '2026-06-29', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'А002РО67 (реестр 1С)',    transitPrice: 10.67, weight: 18338, price: 11.6, amount: Math.round(18338 * 11.6) },
+  { date: '2026-06-29', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'МАН О518ММ32 (реестр 1С)', transitPrice: 10.67, weight: 17239, price: 11.6, amount: Math.round(17239 * 11.6) },
+  { date: '2026-06-29', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'МАН О518ММ32 (реестр 1С)', transitPrice: 10.67, weight: 13700, price: 11.6, amount: Math.round(13700 * 11.6) },
+  { date: '2026-06-29', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'К985АО32 (реестр 1С)', transitPrice: 10.25, weight: 3560, price: 11.10, amount: Math.round(3560 * 11.10) },
+  { date: '2026-06-29', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О081УК32 (реестр 1С)', transitPrice: 10.25, weight: 2480, price: 11.10, amount: Math.round(2480 * 11.10) },
+  { date: '2026-06-29', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р288КО32 (реестр 1С)', transitPrice: 10.25, weight: 1970, price: 11.10, amount: Math.round(1970 * 11.10) },
+  { date: '2026-06-29', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р288КО32 (реестр 1С)', transitPrice: 10.25, weight: 1910, price: 11.10, amount: Math.round(1910 * 11.10) },
+  { date: '2026-06-29', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О957ВО32 (реестр 1С)', transitPrice: 10.25, weight: 970, price: 11.10, amount: Math.round(970 * 11.10) },
+  { date: '2026-06-29', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О957ВО32 (реестр 1С)', transitPrice: 10.25, weight: 970, price: 11.10, amount: Math.round(970 * 11.10) },
+  { date: '2026-06-29', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р288КО32 (реестр 1С)', transitPrice: 10.25, weight: 800, price: 11.10, amount: Math.round(800 * 11.10) },
+  { date: '2026-06-29', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Н872УВ32 (реестр 1С)', transitPrice: 10.25, weight: 730, price: 11.10, amount: Math.round(730 * 11.10) },
+  { date: '2026-06-29', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Н872УВ32 (реестр 1С)', transitPrice: 10.25, weight: 530, price: 11.10, amount: Math.round(530 * 11.10) },
   // Продажа Рустара 25.06 (без акта; логистика 38 000 с НДС на отгрузку)
   { date: '2026-06-25', supplier: 'Транзит', counterparty: 'Рустара', fraction: 'биг бег 2', vehicle: 'без акта · логистика 38 000 с НДС', transitPrice: 33.79, weight: 4430,  price: 43, amount: Math.round(4430 * 43) },
   { date: '2026-06-25', supplier: 'Транзит', counterparty: 'Рустара', fraction: 'биг бег 4', vehicle: 'без акта',                         transitPrice: 25.84, weight: 11130, price: 33, amount: Math.round(11130 * 33) },
@@ -777,18 +796,157 @@ const DEFAULT_SHIPMENTS: Omit<Shipment, 'id'>[] = [
   { date: '2026-07-01', supplier: 'Транзит', counterparty: 'Промсталь', fraction: 'тюк картон', vehicle: 'М185ОА797 (Сергиево-Посадский)', transitPrice: 11.48, weight: 18520, price: 12.25, amount: Math.round(18520 * 12.25) },
   // 02.07 из таблицы. Экобрянск-макулатура → счёт ББФ (мал.кипы=картон 12,10; МС-5Б=тюк картон 13,10). Дина Орёл биг бег → Рустара. Коломинский засор → Промсталь полигон. Менеджер Брянск в долг не идёт. Строка «пп ящик ГлобалТрейд 994» не продана — только закупка (в долг ГлобалТрейд).
   { date: '2026-07-02', supplier: 'Транзит', counterparty: 'Рустара',   fraction: 'биг бег 2',  vehicle: 'A455ЕН67 (Дина Орёл · Башкатов, лог. 17 500)', transitPrice: 33.79, weight: 8200,  price: 43,    amount: Math.round(8200 * 43) },
-  { date: '2026-07-02', supplier: 'Транзит', counterparty: 'Рустара',   fraction: 'биг бег 4',  vehicle: 'A455ЕН67 (Дина Орёл · Башкатов, лог. 17 500)', transitPrice: 25.84, weight: 1180,  price: 33,    amount: Math.round(1180 * 33) },
+  { date: '2026-07-02', supplier: 'Транзит', counterparty: 'Рустара',   fraction: 'биг бег 4',  vehicle: 'A455ЕН67 (Дина Орёл · Башкатов, лог. 17 500, приёмка 1 100 из 1 180)', transitPrice: 25.84, weight: 1100,  price: 33,    amount: Math.round(1100 * 33) },
   { date: '2026-07-02', supplier: 'Транзит', counterparty: 'ББФ',       fraction: 'картон',     vehicle: 'H150ВЕ32 (Менеджер Брянск)',                  transitPrice: 11.22, weight: 1460,  price: 12.10, amount: Math.round(1460 * 12.10) },
   { date: '2026-07-02', supplier: 'Транзит', counterparty: 'ББФ',       fraction: 'тюк картон', vehicle: 'МАН О518ММ (Максим гофратара)',               transitPrice: 12.19, weight: 11900, price: 13.10, amount: Math.round(11900 * 13.10) },
   { date: '2026-07-02', supplier: 'Транзит', counterparty: 'ББФ',       fraction: 'тюк картон', vehicle: 'МАН О518ММ (ИП Алексеев)',                     transitPrice: 12.19, weight: 19980, price: 13.10, amount: Math.round(19980 * 13.10) },
   { date: '2026-07-02', supplier: 'Транзит', counterparty: 'ББФ',       fraction: 'картон',     vehicle: 'К985АО32 (Менеджер Брянск · Юрко, лог. 10 000)', transitPrice: 11.22, weight: 3300,  price: 12.10, amount: Math.round(3300 * 12.10) },
   { date: '2026-07-02', supplier: 'Транзит', counterparty: 'ББФ',       fraction: 'картон',     vehicle: 'H150ВЕ32 (Менеджер Брянск)',                  transitPrice: 11.22, weight: 1470,  price: 12.10, amount: Math.round(1470 * 12.10) },
   { date: '2026-06-26', supplier: 'Транзит', counterparty: 'ТД Бумкард', fraction: 'архив',     vehicle: 'FOTON (Брянск Кравцова, лог. 38 000)',        transitPrice: 18.03, weight: 17487, price: 19,    amount: Math.round(17487 * 19) },
-  { date: '2026-07-02', supplier: 'Транзит', counterparty: 'Промсталь', fraction: 'тюк картон', vehicle: 'FOTON (МПК Коломинский, лог. 42 000)',         transitPrice: 11.48, weight: 20100, price: 12.25, amount: Math.round(20100 * 12.25) },
+  { date: '2026-07-02', supplier: 'Транзит', counterparty: 'Промсталь', fraction: 'тюк картон', vehicle: 'FOTON (МПК Коломинский, лог. 42 000, приёмка 18 538 из 20 100, засор)', transitPrice: 11.48, weight: 18538, price: 12.25, amount: Math.round(18538 * 12.25) },
   { date: '2026-07-02', supplier: 'Транзит', counterparty: 'ББФ',       fraction: 'картон',     vehicle: 'H872УВ32 (Менеджер Брянск)',                  transitPrice: 11.22, weight: 900,   price: 12.10, amount: Math.round(900 * 12.10) },
   { date: '2026-07-02', supplier: 'Транзит', counterparty: 'ББФ',       fraction: 'тюк картон', vehicle: 'H872УВ32 (Менеджер Брянск)',                  transitPrice: 12.19, weight: 360,   price: 13.10, amount: Math.round(360 * 13.10) },
   { date: '2026-07-02', supplier: 'Транзит', counterparty: 'ББФ',       fraction: 'тюк картон', vehicle: 'Р253КУ32 (Менеджер Брянск)',                  transitPrice: 12.19, weight: 1320,  price: 13.10, amount: Math.round(1320 * 13.10) },
   { date: '2026-07-02', supplier: 'Транзит', counterparty: 'ББФ',       fraction: 'тюк картон', vehicle: 'Р253КУ32 (Менеджер Брянск)',                  transitPrice: 12.19, weight: 2090,  price: 13.10, amount: Math.round(2090 * 13.10) },
+  // 03.07 из таблицы. Экобрянск-макулатура → счёт ББФ. Орион → Промсталь полигон 12,25. Плёнка Сергей Курск → Техинвест (02.07, НДС 22%). Менеджер Брянск и Брянск Кравцова в долг поставщикам не идут.
+  { date: '2026-07-03', supplier: 'Транзит', counterparty: 'Промсталь', fraction: 'тюк картон', vehicle: 'K720ОН32 (Орион)',                          transitPrice: 11.48, weight: 17995, price: 12.25, amount: Math.round(17995 * 12.25) },
+  { date: '2026-07-03', supplier: 'Транзит', counterparty: 'Промсталь', fraction: 'тюк картон', vehicle: 'H921КХ32 (Орион)',                          transitPrice: 11.48, weight: 18556, price: 12.25, amount: Math.round(18556 * 12.25) },
+  { date: '2026-07-03', supplier: 'Транзит', counterparty: 'ББФ',       fraction: 'тюк картон', vehicle: 'МАН О518ММ (Максим гофратара)',              transitPrice: 12.19, weight: 12000, price: 13.10, amount: Math.round(12000 * 13.10) },
+  { date: '2026-07-03', supplier: 'Транзит', counterparty: 'ББФ',       fraction: 'картон',     vehicle: 'Р228РК550 (ГлобалТрейд)',                  transitPrice: 11.22, weight: 2500,  price: 12.10, amount: Math.round(2500 * 12.10) },
+  { date: '2026-07-02', supplier: 'Транзит', counterparty: 'Техинвест', fraction: 'Стрейч',     vehicle: 'K480МХ123 (Сергей Курск, лог. 5 000)',     transitPrice: 35,   weight: 4146,  price: 35,   amount: Math.round(4146 * 35) },
+  { date: '2026-07-02', supplier: 'Транзит', counterparty: 'Техинвест', fraction: 'Пвд',        vehicle: 'K480МХ123 (Сергей Курск, лог. 5 000)',     transitPrice: 45,   weight: 11151, price: 45,   amount: Math.round(11151 * 45) },
+  { date: '2026-07-02', supplier: 'Транзит', counterparty: 'Техинвест', fraction: 'Пвд цвет',   vehicle: 'K480МХ123 (Сергей Курск, лог. 5 000)',     transitPrice: 14,   weight: 447,   price: 14,   amount: Math.round(447 * 14) },
+  { date: '2026-07-02', supplier: 'Транзит', counterparty: 'Техинвест', fraction: 'Пвд цвет',   vehicle: 'K480МХ123 (Сергей Курск, лог. 5 000)',     transitPrice: 30,   weight: 356,   price: 30,   amount: Math.round(356 * 30) },
+  { date: '2026-07-03', supplier: 'Транзит', counterparty: 'ББФ',       fraction: 'картон',     vehicle: 'Р288КО32 (Менеджер Брянск)',              transitPrice: 11.22, weight: 1570,  price: 12.10, amount: Math.round(1570 * 12.10) },
+  { date: '2026-07-03', supplier: 'Транзит', counterparty: 'ББФ',       fraction: 'картон',     vehicle: 'H150ВЕ32 (Менеджер Брянск)',              transitPrice: 11.22, weight: 520,   price: 12.10, amount: Math.round(520 * 12.10) },
+  { date: '2026-07-03', supplier: 'Транзит', counterparty: 'ББФ',       fraction: 'картон',     vehicle: 'Р253КУ32 (Менеджер Брянск)',              transitPrice: 11.22, weight: 970,   price: 12.10, amount: Math.round(970 * 12.10) },
+  { date: '2026-07-03', supplier: 'Транзит', counterparty: 'ББФ',       fraction: 'картон',     vehicle: 'Р253КУ32 (Менеджер Брянск)',              transitPrice: 11.22, weight: 980,   price: 12.10, amount: Math.round(980 * 12.10) },
+  { date: '2026-07-03', supplier: 'Транзит', counterparty: 'ББФ',       fraction: 'картон',     vehicle: 'О957ВО32 (Менеджер Брянск)',              transitPrice: 11.22, weight: 2420,  price: 12.10, amount: Math.round(2420 * 12.10) },
+  { date: '2026-07-03', supplier: 'Транзит', counterparty: 'ББФ',       fraction: 'картон',     vehicle: 'О957ВО32 (Менеджер Брянск)',              transitPrice: 11.22, weight: 990,   price: 12.10, amount: Math.round(990 * 12.10) },
+  { date: '2026-07-03', supplier: 'Транзит', counterparty: 'ББФ',       fraction: 'тюк картон', vehicle: 'A455ЕН67 (Дина Орёл)',                     transitPrice: 12.19, weight: 8420,  price: 13.10, amount: Math.round(8420 * 13.10) },
+  { date: '2026-07-03', supplier: 'Транзит', counterparty: 'ББФ',       fraction: 'картон',     vehicle: 'О081КУ32 (ГлобалТрейд)',                  transitPrice: 11.22, weight: 2420,  price: 12.10, amount: Math.round(2420 * 12.10) },
+  { date: '2026-07-03', supplier: 'Транзит', counterparty: 'ББФ',       fraction: 'тюк картон', vehicle: 'K750СС750 (ГлобалТрейд)',                  transitPrice: 12.19, weight: 3020,  price: 13.10, amount: Math.round(3020 * 13.10) },
+  { date: '2026-07-03', supplier: 'Транзит', counterparty: 'ББФ',       fraction: 'тюк картон', vehicle: 'Т667НВ67 (Тарас)',                 transitPrice: 12.19, weight: 13180, price: 13.10, amount: Math.round(13180 * 13.10) },
+  { date: '2026-07-03', supplier: 'Транзит', counterparty: 'ББФ',       fraction: 'картон',     vehicle: 'К985АО32 (Менеджер Брянск, лог. 10 000)', transitPrice: 11.22, weight: 3520,  price: 12.10, amount: Math.round(3520 * 12.10) },
+  { date: '2026-07-03', supplier: 'Транзит', counterparty: 'ББФ',       fraction: 'картон',     vehicle: 'Р288КО32 (Менеджер Брянск)',              transitPrice: 11.22, weight: 565,   price: 12.10, amount: Math.round(565 * 12.10) },
+  { date: '2026-07-03', supplier: 'Транзит', counterparty: 'ББФ',       fraction: 'картон',     vehicle: 'H993ВС32 (Менеджер Брянск, лог. 19 672)', transitPrice: 11.22, weight: 16280, price: 12.10, amount: Math.round(16280 * 12.10) },
+  { date: '2026-07-03', supplier: 'Транзит', counterparty: 'ББФ',       fraction: 'картон',     vehicle: 'Р288КО32 (Брянск Кравцова)',              transitPrice: 11.22, weight: 185,   price: 12.10, amount: Math.round(185 * 12.10) },
+  { date: '2026-07-03', supplier: 'Транзит', counterparty: 'ББФ',       fraction: 'тюк картон', vehicle: 'МАН О518ММ (Тарас, лог. 11 000)',  transitPrice: 12.19, weight: 21300, price: 13.10, amount: Math.round(21300 * 13.10) },
+  { date: '2026-07-03', supplier: 'Транзит', counterparty: 'ББФ',       fraction: 'тюк картон', vehicle: 'FOTON (Тарас, лог. 11 000)',       transitPrice: 12.19, weight: 20480, price: 13.10, amount: Math.round(20480 * 13.10) },
+  // 06.07 из таблицы (все Экобрянск→ББФ; картон 12,10 / тюк картон 13,10). Менеджер Брянск и Брянск Кравцова в долг поставщикам не идут.
+  { date: '2026-07-06', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'O081УК32 (ГлобалТрейд)',                 transitPrice: 11.22, weight: 4560,  price: 12.10, amount: Math.round(4560 * 12.10) },
+  { date: '2026-07-06', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'Р288КО32 (Брянск Кравцова)',            transitPrice: 11.22, weight: 643,   price: 12.10, amount: Math.round(643 * 12.10) },
+  { date: '2026-07-06', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'O208ХВ32 (Менеджер Брянск)',            transitPrice: 11.22, weight: 900,   price: 12.10, amount: Math.round(900 * 12.10) },
+  { date: '2026-07-06', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'Р288КО32 (Менеджер Брянск)',            transitPrice: 11.22, weight: 547,   price: 12.10, amount: Math.round(547 * 12.10) },
+  { date: '2026-07-06', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'C142СУ32 (Дина Орёл)',                   transitPrice: 12.19, weight: 6540,  price: 13.10, amount: Math.round(6540 * 13.10) },
+  { date: '2026-07-06', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'E545УЕ32 (ГлобалТрейд)',                transitPrice: 11.22, weight: 4300,  price: 12.10, amount: Math.round(4300 * 12.10) },
+  { date: '2026-07-06', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'K750СС750 (ГлобалТрейд)',               transitPrice: 11.22, weight: 4880,  price: 12.10, amount: Math.round(4880 * 12.10) },
+  { date: '2026-07-06', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'K711ММ32 (Предо, лог. 21 311)',          transitPrice: 12.19, weight: 19940, price: 13.10, amount: Math.round(19940 * 13.10) },
+  { date: '2026-07-06', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'Р253КУ32 (Менеджер Брянск)',            transitPrice: 11.22, weight: 830,   price: 12.10, amount: Math.round(830 * 12.10) },
+  { date: '2026-07-06', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'H346ХВ32 (Сергей Тула, лог. 28 571)',    transitPrice: 12.19, weight: 22020, price: 13.10, amount: Math.round(22020 * 13.10) },
+  { date: '2026-07-06', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'K985АО32 (Менеджер Брянск, лог. 10 000)', transitPrice: 11.22, weight: 3340,  price: 12.10, amount: Math.round(3340 * 12.10) },
+  { date: '2026-07-06', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'K750СС750 (ГлобалТрейд)',               transitPrice: 11.22, weight: 1440,  price: 12.10, amount: Math.round(1440 * 12.10) },
+  { date: '2026-07-06', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'K985АО32 (Сергей Тула, лог. 10 000)',   transitPrice: 11.22, weight: 2980,  price: 12.10, amount: Math.round(2980 * 12.10) },
+  { date: '2026-07-06', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'Р300АК32 (Сергей Тула, лог. 30 000)',   transitPrice: 11.22, weight: 19680, price: 12.10, amount: Math.round(19680 * 12.10) },
+  { date: '2026-07-06', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'O957ВО32 (Менеджер Брянск)',            transitPrice: 11.22, weight: 2280,  price: 12.10, amount: Math.round(2280 * 12.10) },
+  // 07.07 из таблицы (Экобрянск/ББФ картон+тюк; ОМП — плёнка пвд 46 / стрейч 37). Менеджер Брянск и Брянск Кравцова в долг не идут.
+  { date: '2026-07-07', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'МАН О518ММ (Тарас, лог. 11 000)',         transitPrice: 12.19, weight: 21560, price: 13.10, amount: Math.round(21560 * 13.10) },
+  { date: '2026-07-07', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'МАН О518ММ (Чистая планета, лог. 11 000)', transitPrice: 12.19, weight: 20440, price: 13.10, amount: Math.round(20440 * 13.10) },
+  { date: '2026-07-07', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'AB0795-6 (Менеджер Брянск)',            transitPrice: 11.22, weight: 1420,  price: 12.10, amount: Math.round(1420 * 12.10) },
+  { date: '2026-07-07', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'Р288КО32 (Менеджер Брянск)',            transitPrice: 11.22, weight: 1110,  price: 12.10, amount: Math.round(1110 * 12.10) },
+  { date: '2026-07-07', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'Р253КУ32 (Менеджер Брянск)',            transitPrice: 11.22, weight: 990,   price: 12.10, amount: Math.round(990 * 12.10) },
+  { date: '2026-07-07', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'O081УК32 (ГлобалТрейд)',                transitPrice: 11.22, weight: 3080,  price: 12.10, amount: Math.round(3080 * 12.10) },
+  { date: '2026-07-07', supplier: 'Транзит', counterparty: 'ОМП', fraction: 'пвд',        vehicle: 'FOTON (Менеджер Брянск, лог. 11 000)',  transitPrice: 46,    weight: 7821,  price: 46,    amount: Math.round(7821 * 46) },
+  { date: '2026-07-07', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'H872УВ32 (Менеджер Брянск)',            transitPrice: 11.22, weight: 690,   price: 12.10, amount: Math.round(690 * 12.10) },
+  { date: '2026-07-07', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'O702КР32 (Технопарк СМ, лог. 28 000)',   transitPrice: 12.19, weight: 18487, price: 13.10, amount: Math.round(18487 * 13.10) },
+  { date: '2026-07-07', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'Р253КУ32 (Менеджер Брянск)',            transitPrice: 11.22, weight: 920,   price: 12.10, amount: Math.round(920 * 12.10) },
+  { date: '2026-07-07', supplier: 'Транзит', counterparty: 'ОМП', fraction: 'стрейч',     vehicle: 'FOTON (Менеджер Брянск, лог. 11 000)',  transitPrice: 37,    weight: 10125, price: 37,    amount: Math.round(10125 * 37) },
+  { date: '2026-07-07', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'O957ВО32 (Менеджер Брянск)',            transitPrice: 11.22, weight: 917,   price: 12.10, amount: Math.round(917 * 12.10) },
+  { date: '2026-07-07', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'K750СС750 (ГлобалТрейд)',               transitPrice: 11.22, weight: 4920,  price: 12.10, amount: Math.round(4920 * 12.10) },
+  { date: '2026-07-07', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'O957ВО32 (Брянск Кравцова)',            transitPrice: 11.22, weight: 643,   price: 12.10, amount: Math.round(643 * 12.10) },
+  // 08.07 из таблицы (все Экобрянск/ББФ картон+тюк). Менеджер Брянск и Кравцова в долг не идут.
+  { date: '2026-07-08', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'О357ГР32 (Менеджер Брянск)',            transitPrice: 11.22, weight: 870,   price: 12.10, amount: Math.round(870 * 12.10) },
+  { date: '2026-07-08', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'Р253КУ32 (Менеджер Брянск)',            transitPrice: 12.19, weight: 2030,  price: 13.10, amount: Math.round(2030 * 13.10) },
+  { date: '2026-07-08', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'О957ВО32 (Менеджер Брянск)',            transitPrice: 11.22, weight: 1420,  price: 12.10, amount: Math.round(1420 * 12.10) },
+  { date: '2026-07-08', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'О688РХ32 (Менеджер Брянск)',            transitPrice: 11.22, weight: 550,   price: 12.10, amount: Math.round(550 * 12.10) },
+  { date: '2026-07-08', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'О957ВО32 (Брянск Кравцова)',            transitPrice: 11.22, weight: 630,   price: 12.10, amount: Math.round(630 * 12.10) },
+  { date: '2026-07-08', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'Р288КО32 (Менеджер Брянск)',            transitPrice: 11.22, weight: 540,   price: 12.10, amount: Math.round(540 * 12.10) },
+  { date: '2026-07-08', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'О357ГР32 (Менеджер Брянск)',            transitPrice: 11.22, weight: 820,   price: 12.10, amount: Math.round(820 * 12.10) },
+  { date: '2026-07-08', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'О957ВО32 (Менеджер Брянск)',            transitPrice: 11.22, weight: 2770,  price: 12.10, amount: Math.round(2770 * 12.10) },
+  { date: '2026-07-08', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'Р253КУ32 (Менеджер Брянск)',            transitPrice: 11.22, weight: 2560,  price: 12.10, amount: Math.round(2560 * 12.10) },
+  { date: '2026-07-08', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'Н450УТ32 (ГлобалТрейд)',                transitPrice: 11.22, weight: 4600,  price: 12.10, amount: Math.round(4600 * 12.10) },
+  { date: '2026-07-08', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'Н150ВЕ32 (Менеджер Брянск)',            transitPrice: 11.22, weight: 570,   price: 12.10, amount: Math.round(570 * 12.10) },
+  { date: '2026-07-08', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'О518ММ32 (Максим гофратара)',           transitPrice: 11.22, weight: 12180, price: 12.10, amount: Math.round(12180 * 12.10) },
+  { date: '2026-07-08', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'К750СС750 (ГлобалТрейд)',               transitPrice: 11.22, weight: 4280,  price: 12.10, amount: Math.round(4280 * 12.10) },
+  // 08.07 доп. из таблицы: биг бег Орел Бурова → Рустара; Р539МА32 картон → ББФ
+  { date: '2026-07-08', supplier: 'Транзит', counterparty: 'Рустара', fraction: 'биг бег 4', vehicle: 'FOTON (Орел Бурова, лог. 20 000)',        transitPrice: 25.84, weight: 6690,  price: 33,    amount: Math.round(6690 * 33) },
+  { date: '2026-07-08', supplier: 'Транзит', counterparty: 'Рустара', fraction: 'биг бег 2', vehicle: 'FOTON (Орел Бурова, лог. 20 000)',        transitPrice: 33.79, weight: 9350,  price: 43,    amount: Math.round(9350 * 43) },
+  { date: '2026-07-08', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'Р539МА32 (Менеджер Брянск)',            transitPrice: 11.22, weight: 6100,  price: 12.10, amount: Math.round(6100 * 12.10) },
+  // 09.07 из таблицы
+  { date: '2026-07-09', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'МАН О518ММ (Тарас, лог. 11 000)',         transitPrice: 12.19, weight: 20600, price: 13.10, amount: Math.round(20600 * 13.10) },
+  { date: '2026-07-09', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'О357РТ32 (Брянск Кравцова)',            transitPrice: 11.22, weight: 980,   price: 12.10, amount: Math.round(980 * 12.10) },
+  { date: '2026-07-09', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'О957ВО32 (Брянск Кравцова)',            transitPrice: 11.22, weight: 200,   price: 12.10, amount: Math.round(200 * 12.10) },
+  { date: '2026-07-09', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'О081УК32 (ГлобалТрейд)',                transitPrice: 11.22, weight: 2860,  price: 12.10, amount: Math.round(2860 * 12.10) },
+  { date: '2026-07-09', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'О668РХ32 (Менеджер Брянск)',            transitPrice: 11.22, weight: 980,   price: 12.10, amount: Math.round(980 * 12.10) },
+  { date: '2026-07-09', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'О957ВО32 (Менеджер Брянск)',            transitPrice: 11.22, weight: 1140,  price: 12.10, amount: Math.round(1140 * 12.10) },
+  { date: '2026-07-09', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'Р288КО32 (Менеджер Брянск)',            transitPrice: 11.22, weight: 1200,  price: 12.10, amount: Math.round(1200 * 12.10) },
+  { date: '2026-07-09', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'Р253КУ32 (Менеджер Брянск)',            transitPrice: 11.22, weight: 660,   price: 12.10, amount: Math.round(660 * 12.10) },
+  { date: '2026-07-09', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'О357РТ32 (Менеджер Брянск)',            transitPrice: 11.22, weight: 680,   price: 12.10, amount: Math.round(680 * 12.10) },
+  { date: '2026-07-09', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'Н150ВЕ32 (Менеджер Брянск)',            transitPrice: 12.19, weight: 2480,  price: 13.10, amount: Math.round(2480 * 13.10) },
+  { date: '2026-07-09', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'Н150ВЕ32 (Менеджер Брянск)',            transitPrice: 11.22, weight: 1550,  price: 12.10, amount: Math.round(1550 * 12.10) },
+  { date: '2026-07-09', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'Н150ВЕ32 (Менеджер Брянск)',            transitPrice: 11.22, weight: 1400,  price: 12.10, amount: Math.round(1400 * 12.10) },
+  { date: '2026-07-09', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'Р288КО32 (Менеджер Брянск)',            transitPrice: 11.22, weight: 2120,  price: 12.10, amount: Math.round(2120 * 12.10) },
+  { date: '2026-07-09', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'О668РХ32 (Менеджер Брянск)',            transitPrice: 11.22, weight: 380,   price: 12.10, amount: Math.round(380 * 12.10) },
+  { date: '2026-07-09', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'К985АО32 (Менеджер Брянск, лог. 10 000)', transitPrice: 11.22, weight: 3400,  price: 12.10, amount: Math.round(3400 * 12.10) },
+  { date: '2026-07-09', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'О357РТ32 (Менеджер Брянск)',            transitPrice: 11.22, weight: 1360,  price: 12.10, amount: Math.round(1360 * 12.10) },
+  { date: '2026-07-09', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'Р253КУ32 (Менеджер Брянск)',            transitPrice: 12.19, weight: 2440,  price: 13.10, amount: Math.round(2440 * 13.10) },
+  { date: '2026-07-09', supplier: 'Транзит', counterparty: 'Промсталь', fraction: 'тюк картон', vehicle: 'FOTON (Сергиево-Посадский, лог. 45 000, приёмка 18 189 из 19 540)', transitPrice: 11.48, weight: 18189, price: 12.25, amount: Math.round(18189 * 12.25) },
+  { date: '2026-07-09', supplier: 'Транзит', counterparty: 'Промсталь', fraction: 'тюк картон', vehicle: 'K703НН32 (Сергиево-Посадский, лог. 47 000, приёмка 18 545 из 20 480)', transitPrice: 11.48, weight: 18545, price: 12.25, amount: Math.round(18545 * 12.25) },
+  { date: '2026-07-09', supplier: 'Транзит', counterparty: 'Россош Экопласт', fraction: 'Пвд',    vehicle: 'МАН О518ММ (Брянск Кравцова)',        transitPrice: 43,   weight: 11214, price: 43,   amount: Math.round(11214 * 43) },
+  { date: '2026-07-09', supplier: 'Транзит', counterparty: 'Россош Экопласт', fraction: 'Стрейч', vehicle: 'МАН О518ММ (Брянск Кравцова)',        transitPrice: 32.8, weight: 9296,  price: 32.8, amount: Math.round(9296 * 32.8) },
+  // 10.07 из таблицы (Экобрянск→ББФ; Промсталь полигон с засором — вес=приёмка)
+  { date: '2026-07-10', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'К985АО32 (Менеджер Брянск, лог. 10 000)', transitPrice: 11.22, weight: 3240,  price: 12.10, amount: Math.round(3240 * 12.10) },
+  { date: '2026-07-10', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'Н150ВЕ32 (Менеджер Брянск)',            transitPrice: 11.22, weight: 690,   price: 12.10, amount: Math.round(690 * 12.10) },
+  { date: '2026-07-10', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон',     vehicle: 'Р253КУ32 (Менеджер Брянск)',            transitPrice: 11.22, weight: 1260,  price: 12.10, amount: Math.round(1260 * 12.10) },
+  { date: '2026-07-10', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'Р253КУ32 (Менеджер Брянск, лог. 1 000)',  transitPrice: 12.19, weight: 1000,  price: 13.10, amount: Math.round(1000 * 13.10) },
+  { date: '2026-07-10', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'О957ВО32 (Менеджер Брянск)',            transitPrice: 12.19, weight: 4080,  price: 13.10, amount: Math.round(4080 * 13.10) },
+  { date: '2026-07-10', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'О357ВО32 (Менеджер Брянск)',            transitPrice: 12.19, weight: 4620,  price: 13.10, amount: Math.round(4620 * 13.10) },
+  { date: '2026-07-10', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'М815РК32 (Технопарк СМ, лог. 28 000)',    transitPrice: 12.19, weight: 18115, price: 13.10, amount: Math.round(18115 * 13.10) },
+  { date: '2026-07-10', supplier: 'Транзит', counterparty: 'Промсталь', fraction: 'тюк картон', vehicle: 'Н788ЕС32 (МПК Коломинский, лог. 45 000, приёмка 18 109 из 19 620)', transitPrice: 11.48, weight: 18109, price: 12.25, amount: Math.round(18109 * 12.25) },
+  { date: '2026-07-10', supplier: 'Транзит', counterparty: 'Промсталь', fraction: 'тюк картон', vehicle: 'х225ам32 (Сергиево-Посадский, лог. 45 000, приёмка 18 673 из 20 580)', transitPrice: 11.48, weight: 18673, price: 12.25, amount: Math.round(18673 * 12.25) },
+  { date: '2026-07-10', supplier: 'Транзит', counterparty: 'Промсталь', fraction: 'тюк картон', vehicle: 'М605АУ32 (МПК Коломинский, лог. 45 000, приёмка 17 891 из 19 860)', transitPrice: 11.48, weight: 17891, price: 12.25, amount: Math.round(17891 * 12.25) },
+  // 13.07 из таблицы (Экобрянск→ББФ; Орион полигон + банка жесть → Промсталь)
+  { date: '2026-07-13', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О957ВО32 (Менеджер Брянск)', transitPrice: 11.22, weight: 1020, price: 12.10, amount: Math.round(1020 * 12.10) },
+  { date: '2026-07-13', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'К985АО32 (Менеджер Брянск, лог. 10 000)', transitPrice: 11.22, weight: 3460, price: 12.10, amount: Math.round(3460 * 12.10) },
+  { date: '2026-07-13', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'E545УЕ32 (ГлобалТрейд)', transitPrice: 11.22, weight: 3600, price: 12.10, amount: Math.round(3600 * 12.10) },
+  { date: '2026-07-13', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'х750сс750 (ГлобалТрейд)', transitPrice: 11.22, weight: 3440, price: 12.10, amount: Math.round(3440 * 12.10) },
+  { date: '2026-07-13', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О957ВО32 (Менеджер Брянск)', transitPrice: 11.22, weight: 3630, price: 12.10, amount: Math.round(3630 * 12.10) },
+  { date: '2026-07-13', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р225УС32 (Менеджер Брянск)', transitPrice: 11.22, weight: 360, price: 12.10, amount: Math.round(360 * 12.10) },
+  { date: '2026-07-13', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р994ОА32 (ГлобалТрейд)', transitPrice: 11.22, weight: 4240, price: 12.10, amount: Math.round(4240 * 12.10) },
+  { date: '2026-07-13', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р253КУ32 (Менеджер Брянск)', transitPrice: 11.22, weight: 890, price: 12.10, amount: Math.round(890 * 12.10) },
+  { date: '2026-07-13', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О081УК32 (ГлобалТрейд)', transitPrice: 11.22, weight: 2300, price: 12.10, amount: Math.round(2300 * 12.10) },
+  { date: '2026-07-13', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'О652ХС40 (Комоза)', transitPrice: 12.19, weight: 18180, price: 13.10, amount: Math.round(18180 * 13.10) },
+  { date: '2026-07-13', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'МАН О518ММ (Технопарк СМ, лог. 11 000)', transitPrice: 12.19, weight: 20340, price: 13.10, amount: Math.round(20340 * 13.10) },
+  { date: '2026-07-13', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'Р253КУ32 (Менеджер Брянск)', transitPrice: 12.19, weight: 840, price: 13.10, amount: Math.round(840 * 13.10) },
+  { date: '2026-07-13', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'о747мр32 (Менеджер Брянск)', transitPrice: 12.19, weight: 10480, price: 13.10, amount: Math.round(10480 * 13.10) },
+  { date: '2026-07-13', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'О357РТ32 (Менеджер Брянск)', transitPrice: 12.19, weight: 520, price: 13.10, amount: Math.round(520 * 13.10) },
+  { date: '2026-07-13', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'Р288КО32 (Менеджер Брянск)', transitPrice: 12.19, weight: 1710, price: 13.10, amount: Math.round(1710 * 13.10) },
+  { date: '2026-07-13', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'МАН О518ММ (Максим гофратара)', transitPrice: 12.19, weight: 12500, price: 13.10, amount: Math.round(12500 * 13.10) },
+  { date: '2026-07-13', supplier: 'Транзит', counterparty: 'Промсталь', fraction: 'тюк картон', vehicle: 'М605АУ32 (Орион, полигон)', transitPrice: 11.48, weight: 18029, price: 12.25, amount: Math.round(18029 * 12.25) },
+  { date: '2026-07-13', supplier: 'Транзит', counterparty: 'Промсталь', fraction: 'тюк картон', vehicle: 'М605АУ32 (Орион, полигон)', transitPrice: 11.48, weight: 18636, price: 12.25, amount: Math.round(18636 * 12.25) },
+  { date: '2026-07-13', supplier: 'Транзит', counterparty: 'Промсталь', fraction: 'банка жесть', vehicle: 'МАН О518ММ (Менеджер Брянск, лог. 17 200)', transitPrice: 105, weight: 5177, price: 105, amount: Math.round(5177 * 105) },
+  // 14.07 из таблицы (Экобрянск→ББФ; Сергиево полигон → Промсталь; Предо тюк → ББФ)
+  { date: '2026-07-14', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О957ВО32 (Менеджер Брянск)', transitPrice: 11.22, weight: 850, price: 12.10, amount: Math.round(850 * 12.10) },
+  { date: '2026-07-14', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р253КУ32 (Менеджер Брянск)', transitPrice: 11.22, weight: 1240, price: 12.10, amount: Math.round(1240 * 12.10) },
+  { date: '2026-07-14', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О957ВО32 (Менеджер Брянск)', transitPrice: 11.22, weight: 940, price: 12.10, amount: Math.round(940 * 12.10) },
+  { date: '2026-07-14', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р288КО32 (Менеджер Брянск)', transitPrice: 11.22, weight: 460, price: 12.10, amount: Math.round(460 * 12.10) },
+  { date: '2026-07-14', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'О357РТ32 (Менеджер Брянск)', transitPrice: 11.22, weight: 690, price: 12.10, amount: Math.round(690 * 12.10) },
+  { date: '2026-07-14', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'К985АО32 (Менеджер Брянск, лог. 10 000)', transitPrice: 11.22, weight: 2620, price: 12.10, amount: Math.round(2620 * 12.10) },
+  { date: '2026-07-14', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Р253КУ32 (Менеджер Брянск)', transitPrice: 11.22, weight: 1160, price: 12.10, amount: Math.round(1160 * 12.10) },
+  { date: '2026-07-14', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'картон', vehicle: 'Н150ВЕ32 (Менеджер Брянск)', transitPrice: 11.22, weight: 1510, price: 12.10, amount: Math.round(1510 * 12.10) },
+  { date: '2026-07-14', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'МАН О518ММ (Менеджер Брянск, лог. 18 000)', transitPrice: 12.19, weight: 10140, price: 13.10, amount: Math.round(10140 * 13.10) },
+  { date: '2026-07-14', supplier: 'Транзит', counterparty: 'ББФ', fraction: 'тюк картон', vehicle: 'ДАФ О181Г (Предо, лог. 22 131)', transitPrice: 12.19, weight: 20165, price: 13.10, amount: Math.round(20165 * 13.10) },
+  { date: '2026-07-14', supplier: 'Транзит', counterparty: 'Промсталь', fraction: 'тюк картон', vehicle: 'FOTON AUMAN (Сергиево-Посадский, лог. 45 000, приёмка 18 200 из 20 120)', transitPrice: 11.48, weight: 18200, price: 12.25, amount: Math.round(18200 * 12.25) },
 ]
 
 function fmt(n: number, decimals = 2) {

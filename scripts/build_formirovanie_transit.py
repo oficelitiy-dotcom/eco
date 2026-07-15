@@ -4,11 +4,11 @@ import re, os, openpyxl, unicodedata
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 
 DL=os.path.expanduser("~/Downloads")
+DATE="13.07.2026"; NDS=1.22; DEFER_RATE=0.36; EXP=0.13  # доп. расходы ₽/кг везде
 SRC=[x for x in os.listdir(DL) if x.endswith('.xlsx') and unicodedata.normalize('NFC',x)=='формирование цен.xlsx'][0]
 SRC=os.path.join(DL,SRC)
-OUT=os.path.join(DL,"формирование цен (с оплатой).xlsx")
+OUT=os.path.join(DL,f"формирование цен (с оплатой) {DATE}.xlsx")
 PAGE="/Users/mac/Desktop/eco/src/app/office/page.tsx"
-DATE="30.06.2026"; NDS=1.22; DEFER_RATE=0.36; EXP=0.13  # доп. расходы ₽/кг везде
 PAPER={"картон","тюк картон","архив","книга","газета"}  # макулатура — без НДС
 NONDS_SHEETS={"база орел","база кварцова"}  # базы — все позиции без НДС
 
@@ -62,7 +62,7 @@ BUYTERM={}
 for r in buy_rows[1:]:
     if str(r[0]).strip()!="Название компании" and srok_col<len(r) and r[srok_col] is not None:
         BUYTERM[npb(r[0])]=pnum(r[srok_col])
-SROK_OVERRIDE={"экопласт":5}  # Экопласт — 5 рабочих дней
+SROK_OVERRIDE={"экопласт":5,"техинвест":30,"омп":30,"дпл":14,"рустара":30,"метапласт":14}  # сроки оплаты заводов (кал.дн)
 def srok(zav):
     z=npb(zav)
     if not z: return None
@@ -93,17 +93,17 @@ try:
         for r in range(7,32):
             syr=cwb[csh].cell(r,1).value
             if syr and cwb[csh].cell(r,3).value is not None:
-                CORR[(npb(csh),npb(syr))]=(pnum(cwb[csh].cell(r,6).value), pnum(cwb[csh].cell(r,7).value), pnum(cwb[csh].cell(r,5).value))
-    print("корректировка вес/лог загружена:", len(CORR), "строк")
+                CORR[(npb(csh),npb(syr))]=(pnum(cwb[csh].cell(r,6).value), pnum(cwb[csh].cell(r,7).value), pnum(cwb[csh].cell(r,5).value), pnum(cwb[csh].cell(r,4).value), str(cwb[csh].cell(r,2).value or '').strip())
+    print("корректировка (вес/лог/дельта/маржа/завод) загружена:", len(CORR), "строк")
 except Exception as e:
     print("файл-корректировка не загружен:", e)
 
 # --- стили ---
 GREEN="1B6B3F"; DGREEN="14502B"; HEADBG="DDF0E4"; INFOBG="EAF6EE"; LIGHT="F5FAF6"; YEL="FFFDE7"; MISS="FFE7E0"
 thin=Side(style="thin",color="CFE3D6"); B=Border(left=thin,right=thin,top=thin,bottom=thin)
-COLS=["Сырьё","Завод","Цена транзита, ₽/кг","Маржа","Дельта","Вес загрузки, кг","Логистика рейс, ₽",
+COLS=["Сырьё","Завод","Срок оплаты, дн","Цена транзита, ₽/кг","Маржа","Дельта","Вес загрузки, кг","Логистика рейс, ₽",
       "Логистика, ₽/кг","Доп. расходы, ₽/кг","Закупка без НДС, ₽/кг","Закупка с НДС, ₽/кг",
-      "Срок оплаты, дн","Факт оплата с НДС, ₽","Пост оплата с НДС, ₽","Факт оплата без НДС, ₽","Пост оплата без НДС, ₽"]
+      "Факт оплата с НДС, ₽","Пост оплата с НДС, ₽","Факт оплата без НДС, ₽","Пост оплата без НДС, ₽"]
 NCOL=len(COLS)
 
 inwb=openpyxl.load_workbook(SRC,data_only=True)
@@ -145,7 +145,7 @@ for sh in inwb.sheetnames:
         vc=ws.cell(r0,c0+1,value); vc.font=Font(size=10); vc.border=B
         vc.alignment=Alignment(horizontal="left",vertical="center")
         for cc in range(c0+2,c0+1+vspan): ws.cell(r0,cc).border=B
-    CONTACT_OVERRIDE={"тарас":"Павел","чп":"Антон","аня":"Анна"}  # явные контакты по листу
+    CONTACT_OVERRIDE={"тарас":"Павел","чп":"Антон","аня":"Анна","саб курск":"Владимир"}  # явные контакты по листу
     if npb(sh) in CONTACT_OVERRIDE:
         contact = CONTACT_OVERRIDE[npb(sh)]
     else:
@@ -161,8 +161,10 @@ for sh in inwb.sheetnames:
     info(3,5,"Дата", DATE, 3)
     info(4,1,"Принимает", prinimaet, 15)
     HR=6
+    SROKBG="FFB84D"  # оранжевая подсветка колонки срока оплаты (теперь C)
     for j,h in enumerate(COLS,1):
-        cc=ws.cell(HR,j,h); cc.font=Font(bold=True,size=9,color="FFFFFF"); cc.fill=PatternFill("solid",fgColor=GREEN)
+        cc=ws.cell(HR,j,h); cc.font=Font(bold=True,size=9,color="FFFFFF")
+        cc.fill=PatternFill("solid",fgColor=(SROKBG if j==3 else GREEN))
         cc.alignment=Alignment(horizontal="center",vertical="center",wrap_text=True); cc.border=B
     r=HR+1
     nmatch=0
@@ -183,63 +185,65 @@ for sh in inwb.sheetnames:
             if lv is not None: ves=lv
             if ll is not None: log=ll
         if npb(syr)=="газета" and not log: log=35000   # логистика газеты, где пусто
-        ck=(npb(sh),npb(syr))   # ручная корректировка вес/лог/дельта (приоритет выше всего)
+        ck=(npb(sh),npb(syr))   # ручная корректировка вес/лог/дельта/маржа/завод (приоритет выше всего)
         if ck in CORR:
-            cv,cl,cd=CORR[ck]
+            cv,cl,cd,cm,cz=CORR[ck]
             if cv is not None: ves=cv
-            if cl is not None: log=cl
+            log=cl   # логистика из (4) как есть (включая пусто/0)
             if cd is not None: dl=cd
+            if cm is not None: mar=cm
+            if cz: zav=cz
         tr=transit(zav,syr)
         matched = tr is not None
         if matched: nmatch+=1
         office = tr if matched else of0
         is_paper = npb(syr) in PAPER or npb(sh) in NONDS_SHEETS
-        # входные колонки (можно менять вручную): сырьё, завод, транзит, маржа, дельта, вес, логистика рейс
-        vals=[str(syr).strip(), zav, round(office,2) if office is not None else None, mar, dl,
+        sd=srok(zav)   # срок оплаты завода (новая колонка C)
+        # входные колонки: A сырьё, B завод, C СРОК, D транзит, E маржа, F дельта, G вес, H лог.рейс
+        vals=[str(syr).strip(), zav, sd, round(office,2) if office is not None else None, mar, dl,
               int(ves) if ves else None, int(log) if log else None]
         for j,v in enumerate(vals,1):
             cell=ws.cell(r,j,v); cell.border=B
-            if j in (3,4,5) and isinstance(v,(int,float)): cell.number_format='#,##0.00'
-            if j in (6,7) and v is not None: cell.number_format='#,##0'
-            if j==3 and not matched: cell.fill=PatternFill("solid",fgColor=MISS)  # транзит не найден
+            if j in (4,5,6) and isinstance(v,(int,float)): cell.number_format='#,##0.00'
+            if j in (7,8) and v is not None: cell.number_format='#,##0'
+            if j==3:  # СРОК — оранжевая подсветка (новая колонка)
+                cell.number_format='0'; cell.fill=PatternFill("solid",fgColor="FFE8CC"); cell.font=Font(bold=True,color="B25A00")
+            elif j==4 and not matched: cell.fill=PatternFill("solid",fgColor=MISS)  # транзит не найден
             elif r%2==0: cell.fill=PatternFill("solid",fgColor=LIGHT)
-        # ── расчётные колонки = живые формулы Excel (видны в строке формул) ──
-        ws.cell(r,8).value=f'=IF(N(F{r})=0,0,G{r}/F{r})'         # H: логистика ₽/кг = рейс ÷ вес
-        ws.cell(r,9).value=EXP   # I: доп. расходы ₽/кг (вход, можно менять)
-        ws.cell(r,10).value=f'=C{r}-N(D{r})-N(E{r})-N(H{r})-N(I{r})'   # J: без НДС = транзит − маржа − дельта − лог/кг − доп.расходы
-        ws.cell(r,11).value=(None if is_paper else f'=J{r}*{NDS}')     # K: с НДС = без НДС × 1,22 (макулатура — без НДС)
-        for j in (8,9,10,11):
+        # ── расчётные колонки = живые формулы (I лог/кг, K без НДС, L с НДС) ──
+        ws.cell(r,9).value=f'=IF(N(G{r})=0,0,H{r}/G{r})'          # I: логистика ₽/кг = рейс(H) ÷ вес(G)
+        ws.cell(r,10).value=EXP                                   # J: доп. расходы ₽/кг (вход)
+        ws.cell(r,11).value=f'=D{r}-N(E{r})-N(F{r})-N(I{r})-N(J{r})'  # K: без НДС = транзит(D)−маржа−дельта−лог/кг−доп.расх
+        ws.cell(r,12).value=(None if is_paper else f'=K{r}*{NDS}')   # L: с НДС = без НДС × 1,22
+        for j in (9,10,11,12):
             c2=ws.cell(r,j); c2.border=B
-            c2.number_format='#,##0.0000' if j==8 else '#,##0.00'
+            c2.number_format='#,##0.0000' if j==9 else '#,##0.00'
             if r%2==0: c2.fill=PatternFill("solid",fgColor=LIGHT)
-            if j in (10,11): c2.font=Font(bold=True)
-        # ── оплата: срок L / факт M / пост N ──
-        sd=srok(zav)
-        if sd is not None: ws.cell(r,12,sd).number_format='0'
-        ws.cell(r,13).value=f'=IF(K{r}="",J{r},K{r})*(1-{DEFER_RATE}/365*N(L{r}))'  # факт с НДС = база×(1−%) (оплата сразу)
-        ws.cell(r,14).value=f'=IF(K{r}="",J{r},K{r})'                       # пост с НДС = база (оплата по сроку)
-        ws.cell(r,15).value=f'=J{r}*(1-{DEFER_RATE}/365*N(L{r}))'           # факт без НДС = без НДС×(1−%)
-        ws.cell(r,16).value=f'=J{r}'                                        # пост без НДС = без НДС
-        for j in (12,13,14,15,16):
-            c2=ws.cell(r,j); c2.border=B
-            c2.number_format='0' if j==12 else '#,##0.00'
+            if j in (11,12): c2.font=Font(bold=True)
+        # ── оплата: M факт с НДС / N пост с НДС / O факт без НДС / P пост без НДС (срок = C) ──
+        ws.cell(r,13).value=f'=IF(L{r}="",K{r},L{r})*(1-{DEFER_RATE}/365*N(C{r}))'  # факт с НДС = база×(1−%)
+        ws.cell(r,14).value=f'=IF(L{r}="",K{r},L{r})'                       # пост с НДС = база
+        ws.cell(r,15).value=f'=K{r}*(1-{DEFER_RATE}/365*N(C{r}))'           # факт без НДС = без НДС×(1−%)
+        ws.cell(r,16).value=f'=K{r}'                                        # пост без НДС = без НДС
+        for j in (13,14,15,16):
+            c2=ws.cell(r,j); c2.border=B; c2.number_format='#,##0.00'
             if r%2==0: c2.fill=PatternFill("solid",fgColor=LIGHT)
             if j in (14,16): c2.font=Font(bold=True)
         r+=1
     # ── легенда формул (под таблицей) ──
     lr=r+1
     ws.merge_cells(start_row=lr,start_column=1,end_row=lr,end_column=NCOL)
-    lc=ws.cell(lr,1,"ФОРМУЛЫ — входные колонки (Транзит C, Маржа D, Дельта E, Вес F, Логистика рейс G, Доп. расходы I, Срок L) меняются вручную, остальное пересчитается само:")
+    lc=ws.cell(lr,1,"ФОРМУЛЫ — входные колонки (Срок C, Транзит D, Маржа E, Дельта F, Вес G, Логистика рейс H, Доп. расходы J) меняются вручную, остальное пересчитается само:")
     lc.font=Font(bold=True,size=9,color="FFFFFF"); lc.fill=PatternFill("solid",fgColor=GREEN)
     lc.alignment=Alignment(horizontal="left",vertical="center"); ws.row_dimensions[lr].height=20
     legend=[
-      "H · Логистика ₽/кг  =  Логистика рейс (G) ÷ Вес (F)",
-      "J · Закупка без НДС  =  Транзит (C) − Маржа (D) − Дельта (E) − Логистика ₽/кг (H) − Доп. расходы (I)",
-      "K · Закупка с НДС  =  Закупка без НДС (J) × 1,22    (макулатура — без НДС)",
-      "M · Факт оплата с НДС  =  Закупка с НДС (K) × ( 1 − 0,36 ÷ 365 × Срок L )  (оплата сразу после получения акта от завода)",
-      "N · Пост оплата с НДС  =  Закупка с НДС (K)  (оплата по сроку отсрочки, базовая цена)",
-      "O · Факт оплата без НДС  =  Закупка без НДС (J) × ( 1 − 0,36 ÷ 365 × Срок L )",
-      "P · Пост оплата без НДС  =  Закупка без НДС (J)",
+      "I · Логистика ₽/кг  =  Логистика рейс (H) ÷ Вес (G)",
+      "K · Закупка без НДС  =  Транзит (D) − Маржа (E) − Дельта (F) − Логистика ₽/кг (I) − Доп. расходы (J)",
+      "L · Закупка с НДС  =  Закупка без НДС (K) × 1,22    (макулатура — без НДС)",
+      "M · Факт оплата с НДС  =  Закупка с НДС (L) × ( 1 − 0,36 ÷ 365 × Срок C )  (оплата сразу после получения акта от завода)",
+      "N · Пост оплата с НДС  =  Закупка с НДС (L)  (оплата по сроку отсрочки, базовая цена)",
+      "O · Факт оплата без НДС  =  Закупка без НДС (K) × ( 1 − 0,36 ÷ 365 × Срок C )",
+      "P · Пост оплата без НДС  =  Закупка без НДС (K)",
     ]
     for i,t in enumerate(legend,1):
         ws.merge_cells(start_row=lr+i,start_column=1,end_row=lr+i,end_column=NCOL)
@@ -250,6 +254,7 @@ for sh in inwb.sheetnames:
     ws.freeze_panes=f"A{HR+1}"
     report.append((sh.strip(), nmatch, sp['name'] if sp else "—"))
 
+owb.calculation.fullCalcOnLoad = True   # Excel пересчитает все формулы при открытии (иначе K–P пустые)
 owb.save(OUT)
 print("Сохранено:", OUT)
 print("\nЛист · транзит-строк · поставщик-в-шапке:")

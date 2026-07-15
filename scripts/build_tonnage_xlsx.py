@@ -7,7 +7,7 @@ from collections import defaultdict
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 
 # Ежедневный отчёт «на дату»: факт берём по REPORT_DATE включительно, имя файла — по дате.
-REPORT_DATE = "2026-07-02"                # дата отчёта (на какой день формируем)
+REPORT_DATE = "2026-07-14"                # дата отчёта (на какой день формируем)
 YEAR, MONTH = int(REPORT_DATE[:4]), int(REPORT_DATE[5:7])
 PLAN_TOTAL, PLAN_BBF = 1_500_000, 1_200_000
 PLAN_OTHER = PLAN_TOTAL - PLAN_BBF

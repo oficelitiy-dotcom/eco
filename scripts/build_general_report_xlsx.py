@@ -6,7 +6,7 @@ import openpyxl, os, glob, shutil, json, urllib.request
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 
 home = os.path.expanduser("~")
-AS_OF = "2026-07-03"
+AS_OF = "2026-07-15"
 _d = AS_OF[8:] + "." + AS_OF[5:7] + "." + AS_OF[:4]
 OUT = home + f"/Downloads/Общий отчёт ЭКОГРАД — {_d}.xlsx"
 
@@ -108,12 +108,14 @@ d_total = section("НАМ ДОЛЖНЫ  (дебиторка)", DEB, G_HEAD, "И�
 k_total = section("МЫ ДОЛЖНЫ  (кредиторка)", KRED, "92400E", "ИТОГО мы должны")
 
 # нетто
+NET_ADJ = -183136   # убран аванс Исаев 332 830 (счёт Исаева сошёлся в 0 по внутр. учёту 14.07); остался −183 136 (ДПЛ Полимер)
+net = d_total - k_total + NET_ADJ
 ws.merge_cells(start_row=r, start_column=1, end_row=r, end_column=2)
 a = ws.cell(r, 1, "НЕТТО  (нам должны − мы должны)")
-v = ws.cell(r, 3, d_total - k_total)
+v = ws.cell(r, 3, net)
 for cc in (a, ws.cell(r, 2), v):
     cc.fill = PatternFill("solid", fgColor="111827"); cc.border = bd
-    cc.font = Font(bold=True, size=13, color=("4ADE80" if d_total - k_total >= 0 else "F87171"))
+    cc.font = Font(bold=True, size=13, color=("4ADE80" if net >= 0 else "F87171"))
 v.number_format = '#,##0" ₽"'; v.alignment = Alignment(horizontal="right")
 a.font = Font(bold=True, size=13, color="FFFFFF"); a.alignment = Alignment(horizontal="left")
 ws.row_dimensions[r].height = 28
@@ -130,5 +132,5 @@ os.makedirs(DAILY, exist_ok=True); shutil.copy2(OUT, os.path.join(DAILY, os.path
 _cyc_ts = __import__("time").mktime((int(AS_OF[:4]),int(AS_OF[5:7]),int(AS_OF[8:10]),12,0,0,0,0,-1))
 os.utime(os.path.join(DAILY, os.path.basename(OUT)), (_cyc_ts,_cyc_ts))
 print("OK:", os.path.basename(OUT))
-print(f"  нам должны: {d_total:,} | мы должны: {k_total:,} | нетто: {d_total-k_total:,}".replace(",", " "))
+print(f"  нам должны: {d_total:,} | мы должны: {k_total:,} | нетто: {net:,}".replace(",", " "))
 for n, v in DEB + KRED: print(f"    {n}: {v}")

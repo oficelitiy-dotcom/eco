@@ -7,9 +7,9 @@ from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.chart import BarChart, Reference
 
 DL="/Users/mac/Downloads"
-OUT=f"{DL}/Еженедельный отчёт по базам 18-24.06.xlsx"
-DAYS=("18.06","19.06","20.06","22.06","23.06","24.06")
-FILES=[f for f in sorted(glob.glob(f"{DL}/*по базам*06.xlsx")) if re.search(r'(\d{2})\.06',f) and re.search(r'(\d{2})\.06',f).group(0) in DAYS]
+OUT=f"{DL}/Еженедельный отчёт по базам 01-08.07.xlsx"
+DAYS=("01.07","02.07","03.07","04.07","06.07","07.07","08.07")
+FILES=[f for f in sorted(glob.glob(f"{DL}/*по базам*07.xlsx")) if "Еженедельн" not in f and re.search(r'(\d{2})\.07',f) and re.search(r'(\d{2})\.07',f).group(0) in DAYS]
 
 def num(x):
     if x is None: return 0.0
@@ -55,7 +55,7 @@ def read_rows(rows,hr,colmap,mass_key):
 
 zakup=[]; otgruz=[]; press=[]; sort_=[]
 for f in FILES:
-    day=re.search(r'(\d{2})\.06',f).group(0)
+    day=re.search(r'(\d{2})\.07',f).group(0)
     wb=openpyxl.load_workbook(f, data_only=True)
     for sh in wb.sheetnames:
         if sh.strip().lower()=="сверка": continue
@@ -85,15 +85,32 @@ for f in FILES:
 pm_m=defaultdict(float); pm_s=defaultdict(float)
 for b,p,v,m,s in zakup: pm_m[npos(v)]+=m; pm_s[npos(v)]+=s
 def price(pos):
-    k=npos(pos).replace("тюк ","").replace(" (вкладыш)","").replace(" вкладыш","")
-    for key in (npos(pos),k):
+    p=npos(pos)
+    k=re.sub(r"\(.*?\)","",p).replace("тюк ","").replace("с/х","").strip()
+    for key in (p, p.replace("тюк ","").strip(), k):
         if pm_m.get(key,0)>0: return pm_s[key]/pm_m[key]
-    return 0.0
+    w=k.split()[0] if k.split() else ""                       # фолбэк по первому слову (пвд/стрейч/картон…)
+    best=None
+    for key,mv in pm_m.items():
+        if mv>0 and key.split() and key.split()[0]==w and (best is None or mv>pm_m[best]): best=key
+    return pm_s[best]/pm_m[best] if best else 0.0
 
 # ================= АГРЕГАЦИЯ ПО БАЗАМ =================
 from collections import defaultdict as dd
-otgr_base=dd(lambda:dd(float))
+# ручные отгрузки (нет в исходных файлах): база -> [(вид, масса, цена отгрузки ₽/кг, сумма отгрузки ₽), ...]
+OTGR_MANUAL={
+  "Орёл Бурова":[
+    ("тюк биг бег 2 (орёл)", 9350, 27.00, 252450),   # 08.07 FOTON AUMAN O706TA32 · перевозчик ООО Экоград
+    ("тюк биг бег 4 (орёл)", 6690, 19.00, 127110),   # 08.07 FOTON AUMAN O706TA32 · перевозчик ООО Экоград
+  ],
+}
+otgr_base=dd(lambda:dd(float))               # база -> вид -> масса
+otgr_sum =dd(lambda:dd(float))               # база -> вид -> реальная сумма отгрузки (если известна)
+otgr_real=dd(lambda:dd(bool))                # флаг: сумма реальная, а не оценка
 for b,v,m,d in otgruz: otgr_base[b][disp(v)]+=m
+for b,lst in OTGR_MANUAL.items():
+    for v,m,pr,s in lst:
+        otgr_base[b][disp(v)]+=m; otgr_sum[b][disp(v)]+=s; otgr_real[b][disp(v)]=True
 zsup_base=dd(lambda:dd(lambda:[0.0,0.0]))
 zpos_base=dd(lambda:dd(lambda:[0.0,0.0]))
 for b,p,v,m,s in zakup:
@@ -103,6 +120,9 @@ press_base=dd(lambda:dd(float)); pressv_base=dd(lambda:dd(float))
 for b,e,pos,m,d in press: press_base[b][e]+=m; pressv_base[b][e]+=m*price(pos)
 sort_base=dd(lambda:dd(float)); sortv_base=dd(lambda:dd(float))
 for b,e,raw,pos,m,d in sort_: sort_base[b][e]+=m; sortv_base[b][e]+=m*price(pos)
+press_bev=dd(lambda:dd(float)); sort_bev=dd(lambda:dd(float))   # база -> (сотрудник,вид) -> масса
+for b,e,pos,m,d in press: press_bev[b][(e,disp(pos))]+=m
+for b,e,raw,pos,m,d in sort_: sort_bev[b][(e,disp(pos))]+=m
 BASES=sorted(set(otgr_base)|set(zpos_base)|set(press_base)|set(sort_base),
              key=lambda x:({"Кравцова":0,"Шоссейная":1,"Орёл Бурова":2}.get(x,9),x))
 
@@ -114,7 +134,7 @@ def title(ws,t,span):
     ws.merge_cells(start_row=1,start_column=1,end_row=1,end_column=span)
     c=ws.cell(1,1,t); c.font=Font(bold=True,size=15,color=GREEN); c.alignment=Alignment(horizontal="center")
     ws.merge_cells(start_row=2,start_column=1,end_row=2,end_column=span)
-    s=ws.cell(2,1,"ООО «Экоград» · период 18–24.06.2026"); s.font=Font(italic=True,size=10,color="666666"); s.alignment=Alignment(horizontal="center")
+    s=ws.cell(2,1,"ООО «Экоград» · период 01–08.07.2026"); s.font=Font(italic=True,size=10,color="666666"); s.alignment=Alignment(horizontal="center")
 def hdr(ws,r,cols):
     for j,h in enumerate(cols,1):
         c=ws.cell(r,j,h); c.font=Font(bold=True,color="FFFFFF"); c.fill=PatternFill("solid",fgColor=HEAD)
@@ -160,21 +180,50 @@ press_em=dd(float); sort_em=dd(float)
 for b,e,pos,m,d in press: press_em[e]+=m
 for b,e,raw,pos,m,d in sort_: sort_em[e]+=m
 
+def vyrabotka(ws,r,ttl,bev):
+    """Группировка: сотрудник → его позиции (по убыв. массы) + подытог на сотрудника."""
+    r=band(ws,r,ttl); hdr(ws,r,["Сотрудник","Вид продукции","Масса, кг","Масса, т"]); r+=1
+    by_emp=dd(lambda:dd(float))
+    for (e,vid),m in bev.items(): by_emp[e][vid]+=m
+    for e in sorted(by_emp,key=lambda e:-sum(by_emp[e].values())):     # сотрудники по убыв. общей массы
+        for j,(vid,m) in enumerate(sorted(by_emp[e].items(),key=lambda x:-x[1])):
+            put(ws,r,[e if j==0 else "",vid,round(m),round(m/1000,3)],numfmt={3:'#,##0',4:'#,##0.000'}); r+=1
+        et=sum(by_emp[e].values())
+        put(ws,r,["",f"Итого {e}",round(et),round(et/1000,3)],tot=True,numfmt={3:'#,##0',4:'#,##0.000'}); r+=1
+    tm=sum(bev.values())
+    put(ws,r,["ВСЕГО","",round(tm),round(tm/1000,3)],tot=True,numfmt={3:'#,##0',4:'#,##0.000'}); r+=1
+    return r+1
+
 for base in BASES:
     ws=wb.create_sheet(base[:31])
-    title(ws,f"БАЗА «{base.upper()}» · 18–24.06",4); r=4
-    # Отгрузки
+    title(ws,f"БАЗА «{base.upper()}» · 01–08.07",4); r=4
+    # Отгрузки (реальная сумма отгрузки, где известна; иначе оценка по ср. закуп. цене)
     if otgr_base[base]:
-        r=band(ws,r,"ОТГРУЗКИ (покупателям)")
-        data=[[p,round(m),round(m/1000,3)] for p,m in sorted(otgr_base[base].items(),key=lambda x:-x[1])]
-        r=table(ws,r,["Вид продукции","Вес, кг","Вес, т"],data,NF_KGT,
-                total=["ИТОГО",round(sum(otgr_base[base].values())),round(sum(otgr_base[base].values())/1000,3)])
+        r=band(ws,r,"ОТГРУЗКИ (покупателям)",5)
+        items=sorted(otgr_base[base].items(),key=lambda x:-x[1]); data=[]; tsu=0.0; est=False
+        for p,m in items:
+            if otgr_real[base].get(p):
+                s=otgr_sum[base][p]; pk=s/m if m else 0
+            else:
+                pk=price(p); s=m*pk; est=True
+            data.append([p,round(m),round(m/1000,3),round(pk,2),round(s)]); tsu+=s
+        tm=sum(otgr_base[base].values())
+        r=table(ws,r,["Вид продукции","Вес, кг","Вес, т","Ср.цена ₽/кг","Сумма ₽"],data,
+                {2:'#,##0',3:'#,##0.000',4:'#,##0.00',5:'#,##0'},
+                total=["ИТОГО",round(tm),round(tm/1000,3),"",round(tsu)])
+        if est:
+            ws.cell(r,1,"* где нет цены отгрузки в исходнике — сумма оценена по средней закупочной цене вида").font=Font(italic=True,size=8,color="888888"); r+=1
         r+=1
-    # Закуп по поставщикам
+    # Закуп по поставщикам (физлица свёрнуты в «ФЛ», кроме каналов транзит/брянск/шоссейная)
     if zsup_base[base]:
         r=band(ws,r,"ЗАКУП ПО ПОСТАВЩИКАМ")
-        items=sorted(zsup_base[base].items(),key=lambda x:-x[1][1])
-        data=[[p,round(v[0]),round(v[1]),round(v[1]/v[0],2) if v[0] else 0] for p,v in items]
+        agg=dd(lambda:[0.0,0.0]); nfl=0
+        for p,v in zsup_base[base].items():
+            key=p if any(k in npos(p) for k in ("менеджер транзит","менеджер брянск","шоссейная")) else "ФЛ"
+            if key=="ФЛ": nfl+=1
+            agg[key][0]+=v[0]; agg[key][1]+=v[1]
+        items=sorted(agg.items(),key=lambda x:-x[1][1])
+        data=[[(f"ФЛ · {nfl} чел." if p=="ФЛ" else p),round(v[0]),round(v[1]),round(v[1]/v[0],2) if v[0] else 0] for p,v in items]
         tm=sum(v[0] for _,v in items); tsu=sum(v[1] for _,v in items)
         r=table(ws,r,["Поставщик","Масса, кг","Сумма, ₽","Ср. цена ₽/кг"],data,NF_KGS,
                 total=["ИТОГО",round(tm),round(tsu),round(tsu/tm,2) if tm else 0]); r+=1
@@ -186,38 +235,37 @@ for base in BASES:
         tm=sum(v[0] for _,v in items); tsu=sum(v[1] for _,v in items)
         r=table(ws,r,["Вид продукции","Масса, кг","Сумма, ₽","Ср. цена ₽/кг"],data,NF_KGS,
                 total=["ИТОГО",round(tm),round(tsu),round(tsu/tm,2) if tm else 0]); r+=1
-    # Прессовка
-    if press_base[base]:
-        r=band(ws,r,"ВЫРАБОТКА — ПРЕССОВКА (по сотрудникам)")
-        items=sorted(press_base[base].items(),key=lambda x:-x[1])
-        data=[[e,round(m),round(m/1000,3),round(pressv_base[base][e])] for e,m in items]
-        r=table(ws,r,["Сотрудник","Масса, кг","Масса, т","Ориент. ₽*"],data,NF_EMP,
-                total=["ИТОГО",round(sum(press_base[base].values())),round(sum(press_base[base].values())/1000,3),round(sum(pressv_base[base].values()))]); r+=1
-    # Сортировка
-    if sort_base[base]:
-        r=band(ws,r,"ВЫРАБОТКА — СОРТИРОВКА (по сотрудникам)")
-        items=sorted(sort_base[base].items(),key=lambda x:-x[1])
-        data=[[e,round(m),round(m/1000,3),round(sortv_base[base][e])] for e,m in items]
-        r=table(ws,r,["Сотрудник","Масса, кг","Масса, т","Ориент. ₽*"],data,NF_EMP,
-                total=["ИТОГО",round(sum(sort_base[base].values())),round(sum(sort_base[base].values())/1000,3),round(sum(sortv_base[base].values()))]); r+=1
-    ws.cell(r+1,1,"* ориентир по средней закупочной цене сырья; для точной стоимости нужны расценки сдельной оплаты").font=Font(italic=True,size=8,color="888888")
-    ws.column_dimensions['A'].width=28
-    for col in "BCD": ws.column_dimensions[col].width=15
+    # Прессовка — сотрудник → позиции
+    if press_bev[base]:
+        r=vyrabotka(ws,r,"ВЫРАБОТКА — ПРЕССОВКА (сотрудник → позиции)",press_bev[base])
+    # Сортировка — сотрудник → позиции
+    if sort_bev[base]:
+        r=vyrabotka(ws,r,"ВЫРАБОТКА — СОРТИРОВКА (сотрудник → позиции)",sort_bev[base])
+    ws.column_dimensions['A'].width=24
+    for col in "BCDE": ws.column_dimensions[col].width=14
+    ws.column_dimensions['B'].width=18
 
-# ---------- ЛИСТ: РЕЙТИНГ (общий) ----------
+# ---------- ЛИСТ: РЕЙТИНГ (сотрудник × вид продукции, по убыванию массы) ----------
 ws=wb.create_sheet("Рейтинг сотрудников")
-title(ws,"РЕЙТИНГ СОТРУДНИКОВ (вся неделя, все базы)",5); r=4
-hdr(ws,r,["Место","Сотрудник","Прессовка, кг","Сортировка, кг","Всего, кг"]); hr0=r; r+=1; first=r
-allemp=set(press_em)|set(sort_em)
-for i,e in enumerate(sorted(allemp,key=lambda e:-(press_em.get(e,0)+sort_em.get(e,0))),1):
-    tt=press_em.get(e,0)+sort_em.get(e,0)
-    put(ws,r,[i,e,round(press_em.get(e,0)),round(sort_em.get(e,0)),round(tt)],numfmt={3:'#,##0',4:'#,##0',5:'#,##0'}); r+=1
+title(ws,"РЕЙТИНГ СОТРУДНИКОВ — ПО ВИДАМ ПРОДУКЦИИ (вся неделя, все базы)",6); r=4
+ev=dd(float)                                            # (сотрудник, вид, операция) -> масса
+for b,e,vid,m,d in press: ev[(e,disp(vid),"прессовка")]+=m
+for b,e,raw,vid,m,d in sort_: ev[(e,disp(vid),"сортировка")]+=m
+rows_ev=sorted(ev.items(),key=lambda x:-x[1])           # по убыванию массы
+hdr(ws,r,["Место","Сотрудник","Вид продукции","Операция","Масса, кг","Масса, т"]); hr0=r; r+=1; first=r
+for i,((e,vid,op),m) in enumerate(rows_ev,1):
+    put(ws,r,[i,e,vid,op,round(m),round(m/1000,3)],numfmt={5:'#,##0',6:'#,##0.000'}); r+=1
 last=r-1
-ws.column_dimensions['A'].width=7; ws.column_dimensions['B'].width=26
-for col in "CDE": ws.column_dimensions[col].width=15
-ch=BarChart(); ch.type="bar"; ch.title="Рейтинг: всего обработано, кг"; ch.legend=None; ch.height=12; ch.width=16
-ch.add_data(Reference(ws,min_col=5,min_row=hr0,max_row=last),titles_from_data=True)
-ch.set_categories(Reference(ws,min_col=2,min_row=first,max_row=last)); ws.add_chart(ch,"G4")
+ws.column_dimensions['A'].width=7; ws.column_dimensions['B'].width=24
+ws.column_dimensions['C'].width=18; ws.column_dimensions['D'].width=13
+for col in "EF": ws.column_dimensions[col].width=13
+# диаграмма: топ-15 строк по массе (сотрудник · вид)
+topn=min(15,last-first+1)
+if topn>0:
+    ch=BarChart(); ch.type="bar"; ch.title="Топ-15: сотрудник · вид, кг"; ch.legend=None; ch.height=12; ch.width=18
+    ch.add_data(Reference(ws,min_col=5,min_row=hr0,max_row=hr0+topn),titles_from_data=True)
+    ch.set_categories(Reference(ws,min_col=2,max_col=3,min_row=first,max_row=first+topn-1))
+    ws.add_chart(ch,"H4")
 
 wb.save(OUT)
 print("Сохранено:", OUT)

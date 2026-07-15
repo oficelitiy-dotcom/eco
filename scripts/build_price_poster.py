@@ -109,8 +109,8 @@ def generate(company=None, contact=None, prices=None, date=None, price_cols=None
     # контакты
     fy=by+62
     d.rounded_rectangle([M,fy,W-M,fy+252],radius=20,fill=DGREEN)
-    d.text((M+50,fy+26),"Менеджер  ·  Кристина",font=fb(34),fill=(255,255,255))
-    d.text((M+50,fy+82),"Тел.:  8 962 139 74 26",font=fb(36),fill=(255,255,255))
+    d.text((M+50,fy+26),"Менеджер  ·  Анна",font=fb(34),fill=(255,255,255))
+    d.text((M+50,fy+82),"Тел.:  8 962 139 24 61",font=fb(36),fill=(255,255,255))
     d.text((M+50,fy+136),"E-mail:  transit32@grad.eco",font=fr(30),fill=(220,240,228))
     d.text((M+50,fy+174),"Сайт:  grad.eco",font=fr(30),fill=(220,240,228))
     d.text((M+50,fy+212),"Адрес:  г. Брянск, проспект Московский, д. 106, офис 513",font=fr(27),fill=(220,240,228))

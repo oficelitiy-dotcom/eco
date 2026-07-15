@@ -6,10 +6,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build_price_poster import generate, save
 
 DL = os.path.expanduser("~/Downloads")
-SRC = os.path.join(DL, "формирование цен (с оплатой).xlsx")
-FOLDER = os.path.join(DL, "Прайс цен 30.06.2026")
+DATE = "14.07.2026"
+SRC = os.path.join(DL, f"формирование цен (с оплатой) {DATE}.xlsx")
+FOLDER = os.path.join(DL, f"Прайс цен {DATE}")
 os.makedirs(FOLDER, exist_ok=True)
-DATE = "30.06.2026"
 
 def npb(s): return re.sub(r'\s+', ' ', (str(s) or '').strip().lower().replace('ё', 'е'))
 def pnum(s):
@@ -38,17 +38,18 @@ for sh in wb.sheetnames:
     name = str(ws.cell(2, 2).value or sh).strip()
     contact = str(ws.cell(2, 6).value or "").strip()
     if contact == "—": contact = ""
+    if npb(sh) in ("аня", "анна"): contact = ""   # Аня — менеджер; её постер без имени: «Здравствуйте!»
     # цены по сырью этого направления
     bysyr = {}
     for r in range(7, ws.max_row + 1):
         syr = ws.cell(r, 1).value
         if not syr or not str(syr).strip(): continue
-        tr = pnum(ws.cell(r, 3).value)
+        tr = pnum(ws.cell(r, 4).value)   # транзит теперь D (после добавления «Срок» в C)
         if tr is None: continue
-        mar = pnum(ws.cell(r, 4).value) or 0; dl = pnum(ws.cell(r, 5).value) or 0
-        ves = pnum(ws.cell(r, 6).value); log = pnum(ws.cell(r, 7).value)
-        exp = pnum(ws.cell(r, 9).value) or 0
-        srok = pnum(ws.cell(r, 12).value)
+        mar = pnum(ws.cell(r, 5).value) or 0; dl = pnum(ws.cell(r, 6).value) or 0
+        ves = pnum(ws.cell(r, 7).value); log = pnum(ws.cell(r, 8).value)
+        exp = pnum(ws.cell(r, 10).value) or 0
+        srok = pnum(ws.cell(r, 3).value)   # срок теперь C
         lpk = (log / ves) if (log and ves) else 0
         bez = round(tr - mar - dl - lpk - exp, 2)
         snds = None if (npb(syr) in PAPER or npb(sh) in NONDS_SHEETS) else round(bez * 1.22, 2)
