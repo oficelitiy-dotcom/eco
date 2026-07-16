@@ -106,7 +106,7 @@ def logo_horizontal(path, on_dark=False, shape='hex'):
     fw = ImageFont.truetype(FB, 236)            # ВЕКТОР
     fs = ImageFont.truetype(FR, 50)             # дескриптор
     word = "ВЕКТОР"; trk_w = 26
-    desc = "самосвалы  ·  грузоперевозки сыпучих грузов"; trk_s = 2
+    desc = "самосвалы  ·  грузоперевозки нерудных материалов"; trk_s = 2
     navy = STEEL if on_dark else NAVY
     gray = (0xB8, 0xC6, 0xD8) if on_dark else GRAY
     ww = tracked_w(fw, word, trk_w)
