@@ -299,6 +299,27 @@ const SHIPMENTS: Shipment[] = [
   { date: '2026-07-15', act: 'таблица', vehicle: 'Вольво У629', supplier: 'МПК Коломинский',  dest: 'Промсталь', material: 'тюк картон', weight: 18685, buyWeight: 20300, buy: 3.50, sell: 11.48, logistics: 45000 },
   { date: '2026-07-15', act: 'таблица', vehicle: 'О208ХВ32',   supplier: 'Менеджер Брянск',   dest: 'ББФ', material: 'картон',     weight: 850,   buy: 10.64, sell: 11.22 },
   { date: '2026-07-15', act: 'таблица', vehicle: 'СКАНИЯ Н97', supplier: 'МПК Коломинский',   dest: 'Промсталь', material: 'тюк картон', weight: 17673, buyWeight: 19340, buy: 3.50, sell: 11.48, logistics: 45000 },
+  // 15.07 из таблицы, вторая партия. Экобрянск сведён в ББФ. Продажа = транзит с прайса 13.07
+  // (тюк картон 12,19 / картон 11,22); База Кравцова — перемещение, продажа = закупка.
+  // Логистика Мерседеса (10 519 за рейс) — на одной строке из трёх.
+  { date: '2026-07-15', act: 'таблица', vehicle: 'А709МВ57',   supplier: 'Дина Орёл',         dest: 'ББФ', material: 'тюк картон', weight: 8300,  buy: 10.70, sell: 12.19 },
+  { date: '2026-07-15', act: 'таблица', vehicle: 'Автомобиль', supplier: 'Менеджер Брянск',   dest: 'ББФ', material: 'тюк картон', weight: 18560, buy: 10.52, sell: 12.19, logistics: 24590 },
+  { date: '2026-07-15', act: 'таблица', vehicle: 'о747мр32',   supplier: 'ГлобалТрейд',       dest: 'База Кравцова', material: 'пп ящик',    weight: 390,   buy: 3.00,  sell: 3.00,  logistics: 1 },
+  { date: '2026-07-15', act: 'таблица', vehicle: 'Р288КО32',   supplier: 'Менеджер Брянск',   dest: 'ББФ', material: 'картон',     weight: 910,   buy: 10.64, sell: 11.22, logistics: 1 },
+  { date: '2026-07-15', act: 'таблица', vehicle: 'Мерседес М', supplier: 'Метро Курск',       dest: 'База Кравцова', material: 'тюк картон', weight: 7184,  buy: 6.00,  sell: 6.00,  logistics: 10519 },
+  { date: '2026-07-15', act: 'таблица', vehicle: 'Мерседес М', supplier: 'Метро Курск',       dest: 'База Кравцова', material: 'стрейч',     weight: 1280,  buyWeight: 1047, buy: 20.00, sell: 20.00 },
+  { date: '2026-07-15', act: 'таблица', vehicle: 'Мерседес М', supplier: 'Метро Курск',       dest: 'База Кравцова', material: 'тюк картон', weight: 137,   buy: 3.00,  sell: 3.00 },
+  { date: '2026-07-15', act: 'таблица', vehicle: 'о747мр32',   supplier: 'ГлобалТрейд',       dest: 'База Кравцова', material: 'плёнка',     weight: 887,   buy: 20.00, sell: 20.00 },
+  { date: '2026-07-15', act: 'таблица', vehicle: 'МАН О518ММ', supplier: 'Тарасов Павел',     dest: 'ББФ', material: 'тюк картон', weight: 19740, buy: 10.80, sell: 12.19, logistics: 11000 },
+  { date: '2026-07-15', act: 'таблица', vehicle: 'О957ВО32',   supplier: 'Менеджер Брянск',   dest: 'ББФ', material: 'тюк картон', weight: 1800,  buy: 10.64, sell: 12.19 },
+  { date: '2026-07-15', act: 'таблица', vehicle: 'МАН О518ММ', supplier: 'Максим гофратара',  dest: 'ББФ', material: 'тюк картон', weight: 15680, buy: 10.90, sell: 12.19 },
+  { date: '2026-07-15', act: 'таблица', vehicle: 'О957ВО32',   supplier: 'Менеджер Брянск',   dest: 'ББФ', material: 'тюк картон', weight: 1150,  buy: 10.64, sell: 12.19 },
+  { date: '2026-07-15', act: 'таблица', vehicle: 'Р253КУ32',   supplier: 'Менеджер Брянск',   dest: 'ББФ', material: 'тюк картон', weight: 2430,  buy: 11.40, sell: 12.19 },
+  { date: '2026-07-15', act: 'таблица', vehicle: 'Р994ОА32',   supplier: 'Менеджер Брянск',   dest: 'ББФ', material: 'тюк картон', weight: 1600,  buy: 9.50,  sell: 12.19 },
+  { date: '2026-07-15', act: 'таблица', vehicle: 'О957ВО32',   supplier: 'ГлобалТрейд',       dest: 'ББФ', material: 'тюк картон', weight: 4280,  buy: 11.40, sell: 12.19 },
+  { date: '2026-07-15', act: 'таблица', vehicle: 'О081УК32',   supplier: 'ГлобалТрейд',       dest: 'ББФ', material: 'тюк картон', weight: 1980,  buy: 10.64, sell: 12.19 },
+  { date: '2026-07-15', act: 'таблица', vehicle: 'О897КМ32',   supplier: 'ГлобалТрейд',       dest: 'ББФ', material: 'тюк картон', weight: 2840,  buy: 11.40, sell: 12.19 },
+  { date: '2026-07-15', act: 'таблица', vehicle: 'Р253КУ32',   supplier: 'Менеджер Брянск',   dest: 'ББФ', material: 'тюк картон', weight: 2310,  buy: 11.40, sell: 12.19 },
 ]
 
 const rub = (n: number) => n.toLocaleString('ru-RU', { maximumFractionDigits: 0 }) + ' ₽'
