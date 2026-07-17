@@ -1,15 +1,28 @@
 # -*- coding: utf-8 -*-
-"""Еженедельный отчёт по базам 18–24.06: отгрузки по базам, закуп (поставщики+позиции),
-выработка сотрудников (прессовка/сортировка) + рейтинг."""
+"""Еженедельный отчёт по базам: отгрузки по базам, закуп (поставщики+позиции),
+выработка сотрудников (прессовка/сортировка) + рейтинг.
+Настройка на новую неделю — только блок «ПЕРИОД» ниже."""
 import openpyxl, glob, re
 from collections import defaultdict
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.chart import BarChart, Reference
 
 DL="/Users/mac/Downloads"
-OUT=f"{DL}/Еженедельный отчёт по базам 01-08.07.xlsx"
-DAYS=("01.07","02.07","03.07","04.07","06.07","07.07","08.07")
-FILES=[f for f in sorted(glob.glob(f"{DL}/*по базам*07.xlsx")) if "Еженедельн" not in f and re.search(r'(\d{2})\.07',f) and re.search(r'(\d{2})\.07',f).group(0) in DAYS]
+# ================= ПЕРИОД (единственное, что меняется от недели к неделе) =================
+MONTH="07"
+DAYS=("09","10","11","13","14","15")          # рабочие дни (вс — выходной, отчёта нет)
+LABEL="09–15.07"                              # для заголовков внутри книги
+OUT=f"{DL}/Еженедельный отчёт по базам {DAYS[0]}-{DAYS[-1]}.{MONTH}.xlsx"
+
+# день из имени файла: терпит «09.07», «13. 07», «18 07» — имена приходят руками, разнобой
+DATE_RE=re.compile(r'(\d{2})[.\s]\s*'+MONTH+r'\b')
+def fday(f):
+    m=DATE_RE.search(f.rsplit("/",1)[-1])
+    return m.group(1) if m else None
+FILES=[f for f in sorted(glob.glob(f"{DL}/*по базам*.xlsx"))
+       if "Еженедельн" not in f and fday(f) in DAYS]
+_missing=set(DAYS)-{fday(f) for f in FILES}
+if _missing: raise SystemExit(f"НЕТ ФАЙЛОВ ЗА ДНИ: {sorted(_missing)} — отчёт был бы неполным, останавливаюсь")
 
 def num(x):
     if x is None: return 0.0
@@ -32,6 +45,29 @@ def clean_emp(name):
 def is_date(v):
     return hasattr(v,'year') or bool(re.match(r'^\d{4}-\d{2}-\d{2}',str(v))) or str(v).strip()=="Дата"
 
+# --- дата самой строки (колонка «Дата» слева от блока) ---------------------------------
+# Дневные файлы НЕ обнуляются: строки прошлых дней кочуют из файла в файл. Дату брать
+# только отсюда — по имени файла один и тот же факт посчитается столько раз, в скольких
+# файлах он застрял (10.07 у Орла лежало в трёх → прессовка была завышена вдвое).
+PERIOD={f"{d}.{MONTH}" for d in DAYS}
+def rdate(v):
+    if hasattr(v,'year'): return f"{v.day:02d}.{v.month:02d}"
+    m=re.match(r'^(\d{4})-(\d{2})-(\d{2})',str(v or ""))
+    if m: return f"{m.group(3)}.{m.group(2)}"
+    m=re.match(r'^(\d{2})[.\s]\s*(\d{2})',str(v or "").strip())
+    if m: return f"{m.group(1)}.{m.group(2)}"
+    return ""
+SEEN=set(); DROP={"чужой день":0,"дубль":0}
+def take(kind,date,key,strict=True):
+    """Факт учитывать? Отсекает чужие дни и повторы одного факта из разных файлов.
+    strict=False — у блока нет колонки «Дата» (отгрузки): период не проверяем."""
+    if strict:
+        if not date: return False
+        if date not in PERIOD: DROP["чужой день"]+=1; return False
+    k=(kind,date)+key
+    if k in SEEN: DROP["дубль"]+=1; return False
+    SEEN.add(k); return True
+
 def find(rows,text):
     out=[]
     for ri,row in enumerate(rows):
@@ -46,44 +82,74 @@ def read_rows(rows,hr,colmap,mass_key):
         g=lambda c:(row[c] if 0<=c<len(row) else None)
         anyv=any(g(c) not in (None,"") for c in colmap.values())
         if not anyv: break
-        rec={k:g(c) for k,c in colmap.items()}
+        rec={k:g(c) for k,c in colmap.items()}; rec["_r"]=r      # _r — чтобы дочитать «Дату» вне colmap
         lab=str(rec.get("вид","")).strip().lower()
         if lab not in STOP and num(rec[mass_key])!=0 or (lab not in STOP and rec[mass_key] not in (None,"")):
             res.append(rec)
         r+=1
     return res
 
+# заголовок слева от «Вид продукции», помечающий блок отгрузок (в исходниках разнобой)
+OTGR_HDR={"номер машины","машина","№ машины","номер авто"}
+def cell(rows,r,c):
+    return rows[r][c] if 0<=r<len(rows) and 0<=c<len(rows[r]) else None
+
+def hidden_cols(ws):
+    """Столбцы, скрытые автором исходника (1-based). Файл делают из вчерашнего: старые
+    столбцы ПРЯЧУТ, новые дописывают. В Excel протухшего не видно, а openpyxl читает его
+    как обычные данные — отсюда и брался двойной счёт. Скрыт = автор пометил «не считать»."""
+    h=set()
+    for k,d in ws.column_dimensions.items():
+        if not d.hidden: continue
+        if d.min and d.max: h.update(range(d.min,d.max+1))
+        else: h.add(openpyxl.utils.column_index_from_string(k))
+    return h
+
 zakup=[]; otgruz=[]; press=[]; sort_=[]
+SKIP_HID=0
 for f in FILES:
-    day=re.search(r'(\d{2})\.07',f).group(0)
     wb=openpyxl.load_workbook(f, data_only=True)
     for sh in wb.sheetnames:
         if sh.strip().lower()=="сверка": continue
         base=sh.strip(); rows=[list(r) for r in wb[sh].iter_rows(values_only=True)]
+        HID=hidden_cols(wb[sh])
         for (hr,ci) in find(rows,"Вид продукции"):
+            if ci+1 in HID: SKIP_HID+=1; continue                              # автор спрятал = протухло
             left=str(rows[hr][ci-1]).strip() if ci-1>=0 and rows[hr][ci-1] else ""
             if left=="Поставщик":
+                if str(cell(rows,hr,ci-2) or "").strip()!="Дата": continue     # без даты факт не проверить
                 for x in read_rows(rows,hr,{"пост":ci-1,"вид":ci,"масса":ci+1,"цена":ci+2,"сумма":ci+3},"масса"):
-                    if num(x["сумма"])>0:
-                        zakup.append((base,str(x["пост"]).strip(),str(x["вид"]).strip(),num(x["масса"]),num(x["сумма"])))
-            elif left=="Номер машины":
-                for x in read_rows(rows,hr,{"вид":ci,"масса":ci+1},"масса"):
-                    if num(x["масса"])>0:
-                        otgruz.append((base,str(x["вид"]).strip(),num(x["масса"]),day))
+                    p=str(x["пост"]).strip(); v=str(x["вид"]).strip(); m=num(x["масса"]); s=num(x["сумма"])
+                    d=rdate(cell(rows,x["_r"],ci-2))
+                    if s>0 and take("z",d,(base,p,v,m,s)):
+                        zakup.append((base,p,v,m,s,d))
+            elif left.lower() in OTGR_HDR:
+                # Дедупа тут НЕТ намеренно. Блоки отгрузок между файлами не кочуют (проверено по всей
+                # истории: 0 межфайловых дублей), защищать нечего. А ключ без даты молча съел бы две
+                # законные одинаковые отгрузки одного дня — одна машина возит один вид не по разу.
+                for x in read_rows(rows,hr,{"маш":ci-1,"вид":ci,"масса":ci+1},"масса"):
+                    v=str(x["вид"]).strip(); m=num(x["масса"])
+                    if m>0: otgruz.append((base,v,m,fday(f)+"."+MONTH))
         for (hr,ci) in find(rows,"Пресс"):
+            if ci+1 in HID: SKIP_HID+=1; continue
+            if str(cell(rows,hr,ci-1) or "").strip()!="Дата": continue         # иначе это плашка, а не шапка
             for x in read_rows(rows,hr,{"emp":ci,"вид":ci+1,"масса":ci+2},"масса"):
-                e=clean_emp(x["emp"])
-                if e and not is_date(x["emp"]) and num(x["масса"])>0:
-                    press.append((base,e,str(x["вид"]).strip(),num(x["масса"]),day))
+                e=clean_emp(x["emp"]); v=str(x["вид"]).strip(); m=num(x["масса"])
+                d=rdate(cell(rows,x["_r"],ci-1))
+                if e and not is_date(x["emp"]) and m>0 and take("p",d,(base,e,v,m)):
+                    press.append((base,e,v,m,d))
         for (hr,ci) in find(rows,"Сортировка"):
+            if ci+1 in HID: SKIP_HID+=1; continue
+            if str(cell(rows,hr,ci-1) or "").strip()!="Дата": continue
             for x in read_rows(rows,hr,{"emp":ci,"сырье":ci+1,"вид":ci+2,"масса":ci+3},"масса"):
-                e=clean_emp(x["emp"])
-                if e and not is_date(x["emp"]) and num(x["масса"])>0:
-                    sort_.append((base,e,str(x["сырье"]).strip(),str(x["вид"]).strip(),num(x["масса"]),day))
+                e=clean_emp(x["emp"]); rw=str(x["сырье"]).strip(); v=str(x["вид"]).strip(); m=num(x["масса"])
+                d=rdate(cell(rows,x["_r"],ci-1))
+                if e and not is_date(x["emp"]) and m>0 and take("s",d,(base,e,rw,v,m)):
+                    sort_.append((base,e,rw,v,m,d))
 
 # ----- цена-карта для оценки стоимости -----
 pm_m=defaultdict(float); pm_s=defaultdict(float)
-for b,p,v,m,s in zakup: pm_m[npos(v)]+=m; pm_s[npos(v)]+=s
+for b,p,v,m,s,d in zakup: pm_m[npos(v)]+=m; pm_s[npos(v)]+=s
 def price(pos):
     p=npos(pos)
     k=re.sub(r"\(.*?\)","",p).replace("тюк ","").replace("с/х","").strip()
@@ -98,12 +164,8 @@ def price(pos):
 # ================= АГРЕГАЦИЯ ПО БАЗАМ =================
 from collections import defaultdict as dd
 # ручные отгрузки (нет в исходных файлах): база -> [(вид, масса, цена отгрузки ₽/кг, сумма отгрузки ₽), ...]
-OTGR_MANUAL={
-  "Орёл Бурова":[
-    ("тюк биг бег 2 (орёл)", 9350, 27.00, 252450),   # 08.07 FOTON AUMAN O706TA32 · перевозчик ООО Экоград
-    ("тюк биг бег 4 (орёл)", 6690, 19.00, 127110),   # 08.07 FOTON AUMAN O706TA32 · перевозчик ООО Экоград
-  ],
-}
+# ВНИМАНИЕ: данные привязаны к периоду — при смене недели очищать, иначе чужие отгрузки уедут в новый отчёт.
+OTGR_MANUAL={}
 otgr_base=dd(lambda:dd(float))               # база -> вид -> масса
 otgr_sum =dd(lambda:dd(float))               # база -> вид -> реальная сумма отгрузки (если известна)
 otgr_real=dd(lambda:dd(bool))                # флаг: сумма реальная, а не оценка
@@ -113,7 +175,7 @@ for b,lst in OTGR_MANUAL.items():
         otgr_base[b][disp(v)]+=m; otgr_sum[b][disp(v)]+=s; otgr_real[b][disp(v)]=True
 zsup_base=dd(lambda:dd(lambda:[0.0,0.0]))
 zpos_base=dd(lambda:dd(lambda:[0.0,0.0]))
-for b,p,v,m,s in zakup:
+for b,p,v,m,s,d in zakup:
     zsup_base[b][p][0]+=m; zsup_base[b][p][1]+=s
     zpos_base[b][disp(v)][0]+=m; zpos_base[b][disp(v)][1]+=s
 press_base=dd(lambda:dd(float)); pressv_base=dd(lambda:dd(float))
@@ -134,7 +196,7 @@ def title(ws,t,span):
     ws.merge_cells(start_row=1,start_column=1,end_row=1,end_column=span)
     c=ws.cell(1,1,t); c.font=Font(bold=True,size=15,color=GREEN); c.alignment=Alignment(horizontal="center")
     ws.merge_cells(start_row=2,start_column=1,end_row=2,end_column=span)
-    s=ws.cell(2,1,"ООО «Экоград» · период 01–08.07.2026"); s.font=Font(italic=True,size=10,color="666666"); s.alignment=Alignment(horizontal="center")
+    s=ws.cell(2,1,f"ООО «Экоград» · период {LABEL}.2026"); s.font=Font(italic=True,size=10,color="666666"); s.alignment=Alignment(horizontal="center")
 def hdr(ws,r,cols):
     for j,h in enumerate(cols,1):
         c=ws.cell(r,j,h); c.font=Font(bold=True,color="FFFFFF"); c.fill=PatternFill("solid",fgColor=HEAD)
@@ -196,7 +258,7 @@ def vyrabotka(ws,r,ttl,bev):
 
 for base in BASES:
     ws=wb.create_sheet(base[:31])
-    title(ws,f"БАЗА «{base.upper()}» · 01–08.07",4); r=4
+    title(ws,f"БАЗА «{base.upper()}» · {LABEL}",4); r=4
     # Отгрузки (реальная сумма отгрузки, где известна; иначе оценка по ср. закуп. цене)
     if otgr_base[base]:
         r=band(ws,r,"ОТГРУЗКИ (покупателям)",5)
@@ -212,7 +274,8 @@ for base in BASES:
                 {2:'#,##0',3:'#,##0.000',4:'#,##0.00',5:'#,##0'},
                 total=["ИТОГО",round(tm),round(tm/1000,3),"",round(tsu)])
         if est:
-            ws.cell(r,1,"* где нет цены отгрузки в исходнике — сумма оценена по средней закупочной цене вида").font=Font(italic=True,size=8,color="888888"); r+=1
+            ws.cell(r,1,"* В исходниках цены отгрузки нет вообще: сумма — это НЕ выручка, а стоимость товара "
+                        "по средней закупочной цене вида за неделю. Маржа по такой оценке всегда нулевая.").font=Font(italic=True,size=8,color="888888"); r+=1
         r+=1
     # Закуп по поставщикам (физлица свёрнуты в «ФЛ», кроме каналов транзит/брянск/шоссейная)
     if zsup_base[base]:
@@ -271,3 +334,6 @@ wb.save(OUT)
 print("Сохранено:", OUT)
 print("базы:", BASES)
 print(f"закуп:{len(zakup)} отгрузки:{len(otgruz)} прессовка:{len(press)} сортировка:{len(sort_)}")
+print(f"отброшено: скрытых блоков {SKIP_HID}, дублей {DROP['дубль']}, строк вне периода {DROP['чужой день']}")
+_d=sorted({d for *_,d in press}|{d for *_,d in sort_}|{d for *_,d in zakup})
+print("даты строк, вошедших в отчёт:", _d)

@@ -310,7 +310,7 @@ const SHIPMENTS: Shipment[] = [
   { date: '2026-07-15', act: 'таблица', vehicle: 'Мерседес М', supplier: 'Метро Курск',       dest: 'База Кравцова', material: 'стрейч',     weight: 1280,  buyWeight: 1047, buy: 20.00, sell: 20.00 },
   { date: '2026-07-15', act: 'таблица', vehicle: 'Мерседес М', supplier: 'Метро Курск',       dest: 'База Кравцова', material: 'тюк картон', weight: 137,   buy: 3.00,  sell: 3.00 },
   { date: '2026-07-15', act: 'таблица', vehicle: 'о747мр32',   supplier: 'ГлобалТрейд',       dest: 'База Кравцова', material: 'плёнка',     weight: 887,   buy: 20.00, sell: 20.00 },
-  { date: '2026-07-15', act: 'таблица', vehicle: 'МАН О518ММ', supplier: 'Тарасов Павел',     dest: 'ББФ', material: 'тюк картон', weight: 19740, buy: 10.80, sell: 12.19, logistics: 11000 },
+  { date: '2026-07-15', act: 'таблица', vehicle: 'МАН О518ММ', supplier: 'Тарас',             dest: 'ББФ', material: 'тюк картон', weight: 19740, buy: 10.80, sell: 12.19, logistics: 11000 },
   { date: '2026-07-15', act: 'таблица', vehicle: 'О957ВО32',   supplier: 'Менеджер Брянск',   dest: 'ББФ', material: 'тюк картон', weight: 1800,  buy: 10.64, sell: 12.19 },
   { date: '2026-07-15', act: 'таблица', vehicle: 'МАН О518ММ', supplier: 'Максим гофратара',  dest: 'ББФ', material: 'тюк картон', weight: 15680, buy: 10.90, sell: 12.19 },
   { date: '2026-07-15', act: 'таблица', vehicle: 'О957ВО32',   supplier: 'Менеджер Брянск',   dest: 'ББФ', material: 'тюк картон', weight: 1150,  buy: 10.64, sell: 12.19 },
